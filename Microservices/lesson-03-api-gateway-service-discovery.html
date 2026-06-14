@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 3 — API Gateway & Service Discovery</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,100,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 37%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .pattern-card .pro { color: var(--green); font-weight: 600; font-size: 0.85rem; }
+  .pattern-card .con { color: var(--red); font-weight: 600; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 3: API Gateway & Service Discovery</h1>
+<p class="subtitle">How clients find your services and how you control what goes in and out.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>When an interviewer asks <em>"How does a mobile app talk to your microservices?"</em> — they're testing whether you understand that clients shouldn't call services directly. The API Gateway is the front door. And when they ask <em>"How does Service A find Service B?"</em> — they want to know you understand that in a dynamic environment, services can't rely on hardcoded addresses.</p>
+</div>
+
+<h2>1. The Problem: Why Can't Clients Call Services Directly?</h2>
+
+<p>Imagine your system has 20 microservices. Without an API Gateway, here's what happens:</p>
+
+<div class="diagram-ascii">
+WITHOUT API GATEWAY (Problem)
+══════════════════════════════
+
+  Mobile App ──────▶ Auth Service
+  Mobile App ──────▶ User Service
+  Mobile App ──────▶ Order Service
+  Mobile App ──────▶ Payment Service
+  Mobile App ──────▶ Inventory Service
+  Mobile App ──────▶ Notification Service
+  ... (20+ direct connections)
+
+  ❌ Mobile app needs to know EVERY service address
+  ❌ Authentication logic duplicated in every service
+  ❌ Rate limiting? Must implement in every service
+  ❌ One service URL changes? Update every client
+  ❌ Client makes 5 calls to render one page (slow)
+</div>
+
+<p><strong>This is a mess.</strong> Every client (mobile app, web app, third-party integration) needs to know about every service. Cross-cutting concerns like auth and rate limiting get duplicated. And the client ends up making multiple network calls to render a single screen.</p>
+
+<h2>2. API Gateway — The Front Door</h2>
+
+<p>An <span class="highlight">API Gateway</span> is a single entry point that sits between clients and your microservices. All external requests go through it. It acts as a <strong>reverse proxy</strong> — receiving requests, routing them to the appropriate service, and returning the response.</p>
+
+<div class="analogy-box">
+  <h3>🏨 Analogy: Hotel Concierge</h3>
+  <p>Think of an API Gateway as a <strong>hotel concierge</strong>. When you're a guest, you don't go directly to the kitchen, the spa, or the laundry room. You talk to the concierge. The concierge knows where everything is, verifies your room key (authentication), and routes your request to the right place. If the spa is fully booked (rate limiting), the concierge tells you. If the kitchen moves to a different floor (service migration), the concierge knows — you don't.</p>
+</div>
+
+<div class="diagram-ascii">
+WITH API GATEWAY (Solution)
+═══════════════════════════
+
+  Mobile App ──────┐
+  Web App ─────────┤                  ┌──▶ Auth Service
+  Third Party ─────┤                  ├──▶ User Service
+                    │  ┌─────────────┐ ├──▶ Order Service
+                    └─▶│ API Gateway │─┼──▶ Payment Service
+                       │             │ ├──▶ Inventory Service
+                       │ • Routing   │ └──▶ Notification Service
+                       │ • Auth      │
+                       │ • Rate Limit│
+                       │ • Logging   │
+                       └─────────────┘
+
+  ✅ One entry point for all clients
+  ✅ Auth, rate limiting, logging in ONE place
+  ✅ Client makes ONE call, gateway orchestrates
+  ✅ Service URLs can change without affecting clients
+</div>
+
+<h3>What an API Gateway Does</h3>
+<table class="comparison-table">
+  <thead><tr><th>Responsibility</th><th>What It Means</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Routing</strong></td><td>Directs requests to the right service based on the URL path. <code>/orders/*</code> → Order Service, <code>/users/*</code> → User Service.</td></tr>
+    <tr><td><strong>Authentication & Authorization</strong></td><td>Validates JWT tokens or API keys before forwarding requests. Rejects unauthorized requests at the edge.</td></tr>
+    <tr><td><strong>Rate Limiting</strong></td><td>Prevents abuse by limiting how many requests a client can make per minute/hour.</td></tr>
+    <tr><td><strong>Request/Response Transformation</strong></td><td>Can modify requests (add headers) or responses (filter sensitive data) as they pass through.</td></tr>
+    <tr><td><strong>Aggregation</strong></td><td>Combines results from multiple services into one response. Client makes 1 call, gateway calls 3 services.</td></tr>
+    <tr><td><strong>Logging & Monitoring</strong></td><td>Central point to log all incoming requests, track latency, and detect anomalies.</td></tr>
+    <tr><td><strong>SSL Termination</strong></td><td>Handles HTTPS encryption/decryption so individual services don't have to.</td></tr>
+  </tbody>
+</table>
+
+<div class="pattern-card">
+  <h3>⚠️ API Gateway: The Trade-offs</h3>
+  <p class="pro">✅ Single entry point — simplifies clients, centralizes cross-cutting concerns</p>
+  <p class="pro">✅ Can aggregate responses — reduces client-to-server round trips</p>
+  <p class="con">❌ Single point of failure — if the gateway goes down, nothing works (needs high availability)</p>
+  <p class="con">❌ Can become a bottleneck — all traffic flows through it (needs scaling)</p>
+  <p class="con">❌ Can become a monolith itself — if you put too much business logic in it</p>
+  <p><strong>EM takeaway:</strong> The gateway should handle <em>infrastructure concerns</em> (auth, routing, rate limiting), not <em>business logic</em>. If your team starts putting order-processing rules in the gateway, push back.</p>
+</div>
+
+<h2>3. Service Discovery — Finding Services Dynamically</h2>
+
+<p>In a microservices architecture, services are constantly being deployed, scaled up, down, and moved. Their IP addresses and ports <strong>change all the time</strong>. So how does Service A know where to find Service B?</p>
+
+<div class="analogy-box">
+  <h3>📱 Analogy: Phone Contacts vs. Phone Book</h3>
+  <p><strong>Without Service Discovery (hardcoded addresses):</strong> It's like memorizing everyone's phone number. When they change their number, you can't reach them until you update your memory.</p>
+  <p><strong>With Service Discovery:</strong> It's like having contacts saved on your phone. When your friend changes their number, the contact updates automatically. You just tap "Mom" — you don't need to know the number.</p>
+</div>
+
+<p>A <span class="highlight">Service Discovery</span> system maintains a real-time registry of which services exist and where they are. When Service A needs to call Service B, it asks the registry: <em>"Where is Service B right now?"</em></p>
+
+<h3>Two Approaches to Service Discovery</h3>
+
+<div class="pattern-card">
+  <h3>🔵 Client-Side Discovery</h3>
+  <p>The client (or calling service) queries the service registry itself, gets a list of available instances, and picks one (often using load balancing).</p>
+  <div class="diagram-ascii">
+  1. Order Service ──▶ "Where is Payment Service?" ──▶ Service Registry
+  2. Service Registry ──▶ "Payment Service is at 10.0.1.5:8080" ──▶ Order Service
+  3. Order Service ──▶ calls directly ──▶ Payment Service (10.0.1.5:8080)
+  </div>
+  <p class="pro">✅ Simple — no extra infrastructure between services</p>
+  <p class="con">❌ Each service must implement discovery logic (or use a library)</p>
+  <p class="con">❌ Service registry is a single point of failure</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🟢 Server-Side Discovery</h3>
+  <p>The client calls a load balancer or router, which queries the registry and forwards the request. The client doesn't know or care about the registry.</p>
+  <div class="diagram-ascii">
+  1. Order Service ──▶ "I need Payment Service" ──▶ Load Balancer
+  2. Load Balancer ──▶ "Where is Payment Service?" ──▶ Service Registry
+  3. Service Registry ──▶ "10.0.1.5:8080" ──▶ Load Balancer
+  4. Load Balancer ──▶ forwards request ──▶ Payment Service (10.0.1.5:8080)
+  </div>
+  <p class="pro">✅ Client is simple — just calls the load balancer</p>
+  <p class="pro">✅ Discovery logic is centralized</p>
+  <p class="con">❌ Load balancer is an extra hop (adds latency)</p>
+  <p class="con">❌ Load balancer must be highly available and scalable</p>
+</div>
+
+<h3>Popular Service Discovery Tools</h3>
+<table class="comparison-table">
+  <thead><tr><th>Tool</th><th>Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Netflix Eureka</strong></td><td>Client-side</td><td>Java/Spring Cloud ecosystem. Services register themselves ("heartbeat").</td></tr>
+    <tr><td><strong>Consul (HashiCorp)</strong></td><td>Both</td><td>Service discovery + health checking + key-value store. Language-agnostic.</td></tr>
+    <tr><td><strong>etcd</strong></td><td>Both</td><td>Used by Kubernetes. Distributed key-value store for service registration.</td></tr>
+    <tr><td><strong>Kubernetes DNS</strong></td><td>Server-side</td><td>Built into K8s. Services get DNS names automatically (e.g., <code>payment-service.default.svc</code>).</td></tr>
+    <tr><td><strong>AWS ALB / ELB</strong></td><td>Server-side</td><td>AWS load balancers that auto-discover healthy service instances.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. How They Work Together</h2>
+
+<p>In a real architecture, the API Gateway and Service Discovery work as a team:</p>
+
+<div class="diagram-ascii">
+COMPLETE FLOW: API Gateway + Service Discovery
+══════════════════════════════════════════════
+
+  Mobile App
+     │
+     │  GET /api/orders/123
+     ▼
+  ┌─────────────┐
+  │ API Gateway │  1. Validates JWT token
+  │             │  2. Checks rate limit
+  │             │  3. Logs the request
+  └──────┬──────┘
+         │
+         │  "I need Order Service"
+         ▼
+  ┌─────────────────┐
+  │ Service Registry│  Returns: Order Service at 10.0.2.10:8080
+  │ (Consul/Eureka) │
+  └──────┬──────────┘
+         │
+         ▼
+  ┌──────────────┐
+  │ Order Service│  Processes request, returns order data
+  └──────┬───────┘
+         │
+         ▼
+  ┌─────────────┐
+  │ API Gateway │  4. Transforms response (filters internal fields)
+  │             │  5. Returns to client
+  └──────┬──────┘
+         │
+         ▼
+    Mobile App
+</div>
+
+<h2>5. Key Terminology</h2>
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td><strong>API Gateway</strong></td><td>A single entry point that routes, authenticates, rate-limits, and transforms requests between clients and microservices.</td></tr>
+    <tr><td><strong>Reverse Proxy</strong></td><td>A server that forwards client requests to backend services. An API Gateway is a type of reverse proxy with additional capabilities.</td></tr>
+    <tr><td><strong>Service Registry</strong></td><td>A database that tracks which services are running and their network locations (IP + port). Updated via heartbeats.</td></tr>
+    <tr><td><strong>Service Discovery</strong></td><td>The mechanism by which services find and communicate with each other in a dynamic environment.</td></tr>
+    <tr><td><strong>Client-Side Discovery</strong></td><td>The calling service queries the registry directly and picks an instance to call.</td></tr>
+    <tr><td><strong>Server-Side Discovery</strong></td><td>A load balancer queries the registry and routes the request. The client is unaware of the registry.</td></tr>
+    <tr><td><strong>Health Check</strong></td><td>A periodic signal a service sends to the registry to say "I'm alive." Missing heartbeats = service removed from registry.</td></tr>
+    <tr><td><strong>Load Balancing</strong></td><td>Distributing incoming requests across multiple instances of a service to prevent any single instance from being overwhelmed.</td></tr>
+  </tbody>
+</table>
+
+<h2>6. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "How does a mobile app communicate with your microservices?"</strong><br>
+  <em>Strong answer: "Through an API Gateway. The mobile app makes requests to a single endpoint — the gateway. The gateway handles authentication, rate limiting, and routes the request to the appropriate backend service. This way, the mobile app doesn't need to know about individual service addresses, and we centralize cross-cutting concerns like auth and logging in one place."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "How does Service A find Service B in a microservices architecture?"</strong><br>
+  <em>Strong answer: "Through service discovery. Services register themselves with a service registry when they start up, sending periodic heartbeats to confirm they're healthy. When Service A needs to call Service B, it queries the registry for available instances. This is important because in a dynamic environment — with auto-scaling, deployments, and failures — service locations change constantly."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What are the risks of using an API Gateway?"</strong><br>
+  <em>Strong answer: "Three main risks: First, it's a single point of failure — if it goes down, nothing works — so it needs to be highly available and scalable. Second, it can become a bottleneck since all traffic flows through it. Third, there's a temptation to put business logic in the gateway, which turns it into a distributed monolith. The gateway should handle infrastructure concerns only — routing, auth, rate limiting — not business rules."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>API Gateway = front door for clients. Service Discovery = phone book for services.</strong></p>
+  <p style="margin-top: 10px;">As an EM, make sure your team treats the gateway as infrastructure (not a place for business logic) and has health checks + auto-registration so services can come and go without manual configuration.</p>
+</div>
+
+<h2>7. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l3"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-02-communication-patterns.html" class="nav-link">← Previous: Communication Patterns</a>
+  <a href="./lesson-04-database-patterns-data-consistency.html" class="nav-link">Next: Database Patterns & Data Consistency →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL3 = [
+  {
+    q: "Why shouldn't a mobile app call microservices directly?",
+    options: [
+      { text: "Mobile apps can't make HTTP requests to multiple URLs", correct: false, explanation: "Mobile apps can absolutely make multiple HTTP requests. The issue is architectural, not technical." },
+      { text: "It would need to know every service address, auth logic gets duplicated, and there's no central point for rate limiting or logging", correct: true, explanation: "Correct. Direct calls create tight coupling, duplicate cross-cutting concerns, and make the client complex." },
+      { text: "Microservices don't support HTTPS, only the gateway does", correct: false, explanation: "Individual services can and should support HTTPS. SSL termination at the gateway is an optimization, not a requirement." },
+      { text: "It's actually fine — many companies let mobile apps call services directly", correct: false, explanation: "While some do, it's considered an anti-pattern. The API Gateway exists to solve real problems." }
+    ]
+  },
+  {
+    q: "What's the biggest risk of an API Gateway?",
+    options: [
+      { text: "It's too expensive to run", correct: false, explanation: "Cost is a consideration but not the biggest risk." },
+      { text: "It becomes a single point of failure and a bottleneck — and teams may put business logic in it", correct: true, explanation: "Correct. It needs high availability, scaling, and discipline to keep it focused on infrastructure concerns." },
+      { text: "It only works with REST APIs, not gRPC", correct: false, explanation: "Modern API Gateways support gRPC, GraphQL, WebSockets, and more." },
+      { text: "It requires all services to use the same programming language", correct: false, explanation: "The API Gateway is language-agnostic. It communicates over HTTP/gRPC." }
+    ]
+  },
+  {
+    q: "A new service instance starts up after a deployment. How does the rest of the system know it exists?",
+    options: [
+      { text: "A developer manually updates a configuration file with the new IP address", correct: false, explanation: "Manual configuration doesn't scale and is error-prone. This is exactly the problem service discovery solves." },
+      { text: "The new instance registers itself with the service registry and sends periodic heartbeats", correct: true, explanation: "Correct. Self-registration with heartbeats is the standard pattern. If heartbeats stop, the registry removes the instance." },
+      { text: "The API Gateway polls all known IP addresses to find new instances", correct: false, explanation: "The gateway routes to services — it doesn't discover them. That's the registry's job." },
+      { text: "The load balancer detects new instances by monitoring network traffic", correct: false, explanation: "Load balancers use the registry to know about instances. They don't detect them passively." }
+    ]
+  },
+  {
+    q: "What's the difference between client-side and server-side service discovery?",
+    options: [
+      { text: "Client-side is for mobile apps, server-side is for web apps", correct: false, explanation: "The distinction is about WHERE the discovery logic lives, not the client type." },
+      { text: "In client-side, the calling service queries the registry directly. In server-side, a load balancer does it on behalf of the caller.", correct: true, explanation: "Correct. Client-side puts the discovery logic in the caller. server-side centralizes it in a load balancer/router." },
+      { text: "Client-side uses REST, server-side uses gRPC", correct: false, explanation: "The protocol is independent of the discovery approach." },
+      { text: "There's no difference — they're just different names for the same thing", correct: false, explanation: "They are fundamentally different architectures with different trade-offs." }
+    ]
+  }
+];
+
+function renderQuizL3(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${q.q}</p>`;
+    q.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL3(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL3(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL3[qIdx].options[oIdx].explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL3[qIdx].options[oIdx].explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL3('quiz-l3', quizL3);
+</script>
+
+</body>
+</html>

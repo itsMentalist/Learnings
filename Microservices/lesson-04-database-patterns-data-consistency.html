@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4 — Database Patterns & Data Consistency</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 50%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .pattern-card .pro { color: var(--green); font-weight: 600; font-size: 0.85rem; }
+  .pattern-card .con { color: var(--red); font-weight: 600; font-size: 0.85rem; }
+  .saga-step {
+    display: flex; align-items: center; gap: 12px; margin: 8px 0;
+    font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.85rem;
+  }
+  .saga-step-num {
+    background: var(--accent); color: #fff; width: 24px; height: 24px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+  }
+  .saga-arrow { color: var(--text-muted); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 4: Database Patterns & Data Consistency</h1>
+<p class="subtitle">The hardest problem in microservices — and the one interviewers love to ask about.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>This is arguably the <strong>most important</strong> microservices topic for interviews. In a monolith, you have one database and ACID transactions. In microservices, each service has its own database, and transactions span multiple services. The interviewer wants to know: <em>"Do you understand what you're giving up, and how do you handle it?"</em> Your DBA background is a superpower here — you already understand data consistency deeply.</p>
+</div>
+
+<h2>1. The Database-Per-Service Pattern</h2>
+
+<p>The foundational rule of microservices data: <strong>each service owns its own database</strong>. No other service should directly access another service's database. Ever.</p>
+
+<div class="analogy-box">
+  <h3>🏦 Analogy: Bank Departments</h3>
+  <p>Think of a bank. The loans department has its own filing cabinets (database). The savings department has its own. The loans clerk can't just walk over and rummage through the savings department's files — they have to make a formal request through the front desk (API). This ensures each department maintains data integrity on its own terms.</p>
+</div>
+
+<div class="diagram-ascii">
+DATABASE-PER-SERVICE
+════════════════════
+
+  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+  │ Order Service│    │Payment Service│    │Inventory Svc │
+  │              │    │              │    │              │
+  │ ┌──────────┐ │    │ ┌──────────┐ │    │ ┌──────────┐ │
+  │ │ Orders DB│ │    │ │PaymentsDB│ │    │ │Inventory │ │
+  │ │          │ │    │ │          │ │    │ │   DB     │ │
+  │ │• orders  │ │    │ │• payments│ │    │ │• products│ │
+  │ │• lineItem│ │    │ │• refunds │ │    │ │• stock   │ │
+  │ └──────────┘ │    │ └──────────┘ │    │ └──────────┘ │
+  └──────────────┘    └──────────────┘    └──────────────┘
+        ▲                    ▲                   ▲
+        │                    │                   │
+   ONLY Order           ONLY Payment        ONLY Inventory
+   Service writes       Service writes      Service writes
+   to this DB           to this DB          to this DB
+
+  ✅ Each service controls its own data
+  ✅ Services can use different database types (SQL, NoSQL, etc.)
+  ✅ Schema changes in one service don't affect others
+</div>
+
+<p><strong>Key rule:</strong> If Service A needs data owned by Service B, it calls Service B's API. It <strong>never</strong> queries Service B's database directly. Direct database access creates tight coupling — the exact thing microservices are designed to avoid.</p>
+
+<h3>Why Different Services Might Use Different Database Types</h3>
+<table class="comparison-table">
+  <thead><tr><th>Service</th><th>Best Database Type</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Order Service</td><td>Relational (PostgreSQL)</td><td>Structured data, complex queries, ACID transactions within the service.</td></tr>
+    <tr><td>Product Catalog</td><td>Document (MongoDB)</td><td>Flexible schema for varied product attributes (shoes vs. laptops have different fields).</td></tr>
+    <tr><td>Shopping Cart</td><td>Key-Value (Redis)</td><td>Simple read/write, high speed, temporary data (cart expires).</td></tr>
+    <tr><td>Analytics / Events</td><td>Columnar (ClickHouse)</td><td>Optimized for aggregations over large volumes of event data.</td></tr>
+    <tr><td>Social Graph</td><td>Graph (Neo4j)</td><td>Relationship-heavy queries ("friends of friends").</td></tr>
+  </tbody>
+</table>
+
+<h2>2. The Consistency Problem</h2>
+
+<p>In a monolith with one database, you use a <strong>transaction</strong> to ensure multiple operations either all succeed or all fail. This is called <strong>ACID</strong> (Atomicity, Consistency, Isolation, Durability).</p>
+
+<p>In microservices, a single business operation (like "place an order") might need to:</p>
+<ol>
+  <li>Create an order record (Order Service)</li>
+  <li>Charge the credit card (Payment Service)</li>
+  <li>Reserve inventory (Inventory Service)</li>
+  <li>Send a confirmation (Notification Service)</li>
+</ol>
+
+<p>These are <strong>four separate databases</strong>. You can't wrap them in one ACID transaction. So what happens if step 2 succeeds but step 3 fails?</p>
+
+<div class="analogy-box">
+  <h3>✈️ Analogy: Booking a Trip</h3>
+  <p>Imagine booking a flight, hotel, and rental car from three different companies. You can't do one "transaction" that books all three. If the flight and hotel book but the rental car fails, you need a <strong>compensating action</strong> — cancel the hotel booking. This is exactly the problem microservices face, and the solution is called the <strong>Saga pattern</strong>.</p>
+</div>
+
+<h2>3. The Saga Pattern</h2>
+
+<p>A <span class="highlight">Saga</span> is a sequence of local transactions where each service updates its own database and publishes an event. If any step fails, <strong>compensating transactions</strong> undo the previous steps.</p>
+
+<div class="pattern-card">
+  <h3>✅ Happy Path: Order Placed Successfully</h3>
+  <div class="saga-step"><span class="saga-step-num">1</span> Order Service → Create order (status: PENDING)</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step"><span class="saga-step-num">2</span> Payment Service → Charge credit card ✓</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step"><span class="saga-step-num">3</span> Inventory Service → Reserve items ✓</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step"><span class="saga-step-num">4</span> Order Service → Update order (status: CONFIRMED)</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step"><span class="saga-step-num">5</span> Notification Service → Send confirmation email</div>
+</div>
+
+<div class="pattern-card">
+  <h3>❌ Failure Path: Inventory Reservation Fails</h3>
+  <div class="saga-step"><span class="saga-step-num">1</span> Order Service → Create order (status: PENDING)</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step"><span class="saga-step-num">2</span> Payment Service → Charge credit card ✓</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step" style="color: var(--red);"><span class="saga-step-num" style="background: var(--red);">3</span> Inventory Service → Reserve items ✗ OUT OF STOCK</div>
+  <div class="saga-arrow">↓ <span style="color: var(--yellow); font-size: 0.85rem;">COMPENSATING ACTIONS ↓</span></div>
+  <div class="saga-step" style="color: var(--yellow);"><span class="saga-step-num" style="background: var(--yellow); color: #000;">2b</span> Payment Service → REFUND credit card</div>
+  <div class="saga-arrow">↓</div>
+  <div class="saga-step" style="color: var(--yellow);"><span class="saga-step-num" style="background: var(--yellow); color: #000;">1b</span> Order Service → Update order (status: CANCELLED)</div>
+</div>
+
+<h3>Two Ways to Implement a Saga</h3>
+
+<div class="pattern-card">
+  <h3>🎭 Choreography-Based Saga</h3>
+  <p>Each service listens for events from other services and decides what to know. No central coordinator.</p>
+  <div class="diagram-ascii">
+  Order Service ──"OrderCreated"──▶ Payment Service
+                                       │
+                          "PaymentCharged"│
+                                       ▼
+                                  Inventory Service
+                                       │
+                      "InventoryReserved"│ (or "InventoryFailed")
+                                       ▼
+                                  Order Service (confirm or cancel)
+  </div>
+  <p class="pro">✅ Simple for small sagas (2-3 steps)</p>
+  <p class="con">❌ Hard to track overall flow as it grows</p>
+  <p class="con">❌ Circular dependencies can emerge (Service A triggers B, B triggers A)</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🎬 Orchestration-Based Saga</h3>
+  <p>A central <strong>Saga Orchestrator</strong> tells each service what to do and handles failures.</p>
+  <div class="diagram-ascii">
+                    ┌─────────────────────┐
+                    │  Saga Orchestrator  │
+                    │  (the "conductor")  │
+                    └──────┬──────────────┘
+                           │
+              ┌────────────┼────────────┐
+              ▼            ▼            ▼
+        Order Service  Payment Svc  Inventory Svc
+              │            │            │
+              └────────────┴────────────┘
+                    (report back to orchestrator)
+  </div>
+  <p class="pro">✅ Centralized control — easy to track and debug</p>
+  <p class="pro">✅ No circular dependencies</p>
+  <p class="con">❌ Orchestrator can become a single point of failure</p>
+  <p class="con">❌ Orchestrator can become too "smart" (business logic creep)</p>
+</div>
+
+<h2>4. CQRS — Command Query Responsibility Segregation</h2>
+
+<p>Another pattern you'll hear about in interviews: <span class="highlight">CQRS</span>. It separates the <strong>read</strong> and <strong>write</strong> models of your data.</p>
+
+<div class="analogy-box">
+  <h3>📰 Analogy: Newspaper</h3>
+  <p>A newspaper has <strong>writers</strong> (who create articles — commands) and <strong>readers</strong> (who consume them — queries). These are fundamentally different activities with different needs. Writers need a structured editorial system. Readers need a fast, searchable index. CQRS applies the same idea to your data: the system that <em>writes</em> data is optimized differently from the system that <em>reads</em> it.</p>
+</div>
+
+<div class="diagram-ascii">
+WITHOUT CQRS:
+═════════════
+  Client ──▶ Service ──▶ Database ◀── Service ◀── Client
+              (write)      ▲          (read)
+                           │
+                    One model handles
+                    both reads AND writes
+
+WITH CQRS:
+══════════
+  Client ──▶ Command Side ──▶ Write DB ──(sync)──▶ Read DB ◀── Query Side ◀── Client
+              (optimized        (normalized)    events     (denormalized,
+               for writes)                                optimized for reads)
+
+  ✅ Read and write can scale independently
+  ✅ Read model can be denormalized for fast queries
+  ✅ Write model can enforce business rules strictly
+  ❌ More complex — two models to maintain
+  ❌ Eventual consistency between write and read DB
+</div>
+
+<h2>5. Event Sourcing (Brief)</h2>
+
+<p><span class="highlight">Event Sourcing</span> is a pattern where you don't store the <em>current state</em> of an entity — you store the <em>sequence of events</em> that led to the current state. The current state is derived by replaying all events.</p>
+
+<div class="analogy-box">
+  <h3>🏦 Analogy: Bank Statement</h3>
+  <p>Your bank doesn't just store your current balance ($500). It stores every transaction (deposit $1000, withdraw $300, withdraw $200). Your balance is the <strong>sum of all transactions</strong>. If you want to know your balance last month, you replay transactions up to that date. This gives you a complete audit trail.</p>
+</div>
+
+<p><strong>Why it matters for interviews:</strong> Event Sourcing + CQRS is a powerful combination. Events written by the command side become the source of truth that syncs to the read side. But it's complex — most systems don't need it. As an EM, you should know <em>what it is</em> and <em>when it's overkill</em>.</p>
+
+<h2>6. Key Terminology</h2>
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Database-per-Service</strong></td><td>Each microservice owns its own database. No other service may directly access it.</td></tr>
+    <tr><td><strong>ACID</strong></td><td>Atomicity, Consistency, Isolation, Durability — the guarantees of a traditional database transaction. Only works within a single database.</td></tr>
+    <tr><td><strong>Saga Pattern</strong></td><td>A pattern for managing distributed transactions across multiple services using a sequence of local transactions with compensating actions on failure.</td></tr>
+    <tr><td><strong>Compensating Transaction</strong></td><td>An operation that undoes the effect of a previous step in a saga. Example: refund a payment if inventory reservation fails.</td></tr>
+    <tr><td><strong>Choreography-Based Saga</strong></td><td>Saga implementation where each service reacts to events from others. No central coordinator.</td></tr>
+    <tr><td><strong>Orchestration-Based Saga</strong></td><td>Saga implementation where a central orchestrator directs each service on what to do.</td></tr>
+    <tr><td><strong>CQRS</strong></td><td>Command Query Responsibility Segregation — separating the read model from the write model.</td></tr>
+    <tr><td><strong>Event Sourcing</strong></td><td>Storing all changes as a sequence of events rather than current state. State is derived by replaying events.</td></tr>
+    <tr><td><strong>BASE</strong></td><td>Basically Available, Soft state, Eventually consistent — the relaxed consistency model of distributed systems (vs. ACID).</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "How do you handle transactions that span multiple microservices?"</strong><br>
+  <em>Strong answer: "You can't use traditional ACID transactions across services. Instead, you use the Saga pattern. Each service performs a local transaction and publishes an event. If any step fails, compensating transactions undo the previous steps. For example, if payment succeeds but inventory reservation fails, you refund the payment and cancel the order. You can implement sagas through choreography (services react to events) or orchestration (a central coordinator directs the flow)."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "Why can't all services just share one database?"</strong><br>
+  <em>Strong answer: "A shared database creates tight coupling — exactly what microservices are designed to avoid. If two services share a database, a schema change for one service can break the other. Each service loses the ability to choose the best database type for its needs, and you can't scale or deploy services independently. The database-per-service pattern is fundamental to microservices architecture."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What's the difference between choreography and orchestration in sagas?"</strong><br>
+  <em>Strong answer: "In choreography, each service listens for events and decides what to do next — there's no central coordinator. It's simpler for small flows but gets complex as the number of steps grows. In orchestration, a central saga orchestrator tells each service what to do and handles failures. It's easier to track and debug but adds complexity to the orchestrator. For critical business flows like order processing, I'd lean toward orchestration for visibility and control."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>Database-per-service = each service owns its data. Saga = distributed transaction with undo buttons. CQRS = separate reads from writes.</strong></p>
+  <p style="margin-top: 10px;">As an EM with a DBA background, you have a unique advantage: you understand data consistency deeply. Use that to ask sharp questions: <em>"What's our compensating action if this step fails?"</em> and <em>"How do we handle the consistency gap between write and read models?"</em></p>
+</div>
+
+<h2>8. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l4"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-03-api-gateway-service-discovery.html" class="nav-link">← Previous: API Gateway & Service Discovery</a>
+  <a href="./lesson-05-fault-tolerance-resilience.html" class="nav-link">Next: Fault Tolerance & Resilience →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL4 = [
+  {
+    q: "Why does each microservice need its own database?",
+    options: [
+      { text: "Because microservices are required to use different database vendors", correct: false, explanation: "Services CAN use the same vendor. The point is ownership and independence, not vendor diversity." },
+      { text: "To ensure loose coupling — services can't directly access each other's data, choose the best DB type for their needs, and scale independently", correct: true, explanation: "Correct. Database-per-service is about ownership, independence, and the right tool for the job." },
+      { text: "Because a single database can't handle the load of multiple services", correct: false, explanation: "A single database CAN handle the load. The issue is coupling, not capacity." },
+      { text: "It's not required — many microservices architectures share a database for simplicity", correct: false, explanation: "While some do, it's considered an anti-pattern. Shared databases create tight coupling." }
+    ]
+  },
+  {
+    q: "A customer places an order. Payment succeeds, but inventory reservation fails. What happens next?",
+    options: [
+      { text: "The order stays in 'pending' state until an admin manually fixes it", correct: false, explanation: "Manual intervention doesn't scale. The saga pattern handles this automatically." },
+      { text: "The payment is refunded (compensating transaction) and the order is cancelled", correct: true, explanation: "Correct. This is the Saga pattern — compensating actions undo previous steps when a later step fails." },
+      { text: "The system retries the inventory reservation indefinitely until it succeeds", correct: false, explanation: "If the item is out of stock, retrying won't help. You need to compensate, not retry." },
+      { text: "The order is confirmed anyway — the customer will get a backorder notification", correct: false, explanation: "This might be a business decision, but architecturally, the saga compensates to maintain consistency." }
+    ]
+  },
+  {
+    q: "What's the key difference between choreography and orchestration in sagas?",
+    options: [
+      { text: "Choreography uses REST, orchestration uses message queues", correct: false, explanation: "The protocol is independent of the saga style." },
+      { text: "In choreography, services react to events from each other. In orchestration, a central orchestrator directs the flow.", correct: true, explanation: "Correct. Choreography is decentralized; orchestration has a central conductor." },
+      { text: "Choreography is for reads, orchestration is for writes", correct: false, explanation: "Both handle write flows. The difference is in coordination style." },
+      { text: "Choreography is faster because it doesn't use a message broker", correct: false, explanation: "Both typically use events/messages. The difference is who coordinates." }
+    ]
+  },
+  {
+    q: "What is CQRS and when would you use it?",
+    options: [
+      { text: "A pattern that combines reads and writes into one model for simplicity", correct: false, explanation: "CQRS does the OPPOSITE — it separates reads from writes." },
+      { text: "A pattern that separates the read model from the write model, useful when read and write workloads have very different characteristics", correct: true, explanation: "Correct. CQRS lets you optimize reads and writes independently — different databases, different scaling." },
+      { text: "A pattern that ensures strong consistency across all services", correct: false, explanation: "CQRS actually introduces eventual consistency between the read and write sides." },
+      { text: "A database replication technique for high availability", correct: false, explanation: "CQRS is an architectural pattern, not a replication technique." }
+    ]
+  }
+];
+
+function renderQuizL4(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${q.q}</p>`;
+    q.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL4(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL4(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL4[qIdx].options[oIdx].explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL4[qIdx].options[oIdx].explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL4('quiz-l4', quizL4);
+</script>
+
+</body>
+</html>

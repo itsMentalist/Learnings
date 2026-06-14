@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 7 — Security & Deployment Patterns</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 87%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .pattern-card .pro { color: var(--green); font-weight: 600; font-size: 0.85rem; }
+  .pattern-card .con { color: var(--red); font-weight: 600; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 7: Security & Deployment Patterns</h1>
+<p class="subtitle">How you secure microservices and ship them without breaking production.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>Security and deployment are where architecture meets reality. Interviewers ask: <em>"How do you handle authentication between services?"</em> and <em>"How do you deploy without downtime?"</em> As an EM, you own the process — CI/CD pipelines, security reviews, deployment strategies, and rollback procedures. You need to speak fluently about both.</p>
+</div>
+
+<h2>1. Service-to-Service Authentication</h2>
+
+<p>In a monolith, security is simple — one application, one authentication check. In microservices, every service call is a network request that could be intercepted. How do you ensure Service A is really Service A?</p>
+
+<div class="pattern-card">
+  <h3>🔑 API Keys (Simple)</h3>
+  <p>Each service has a secret key that it includes in requests. The receiving service validates the key.</p>
+  <p class="pro">✅ Simple to implement</p>
+  <p class="con">❌ Keys can be leaked. No fine-grained permissions. Hard to rotate.</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🎫 JWT (JSON Web Tokens)</h3>
+  <p>A token issued by an authentication service that contains claims (user ID, roles, expiration). Services can verify the token without calling the auth service every time.</p>
+  <div class="diagram-ascii">
+  1. User logs in → Auth Service issues JWT
+  2. User includes JWT in API requests
+  3. API Gateway validates JWT (signature + expiration)
+  4. Request forwarded to service with user context
+  5. Service can read user ID/roles from JWT claims
+  </div>
+  <p class="pro">✅ Stateless — no need to call auth service per request</p>
+  <p class="pro">✅ Contains user context (who is this?)</p>
+  <p class="con">❌ Tokens can't be easily revoked before expiration</p>
+  <p class="con">❌ Tokens can grow large with many claims</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🔐 mTLS (Mutual TLS)</h3>
+  <p>Both the caller and the receiver present certificates. Each service proves its identity to the other. This is the gold standard for service-to-service communication.</p>
+  <div class="diagram-ascii">
+  Service A                              Service B
+     │                                      │
+     │──── "I'm Service A, here's my cert" ─▶│
+     │                                      │ (verifies cert)
+     │◀── "I'm Service B, here's my cert" ──│
+     │                                      │ (verifies cert)
+     │========= Encrypted Connection =======│
+  </div>
+  <p class="pro">✅ Strongest identity verification</p>
+  <p class="pro">✅ Encrypts all traffic between services</p>
+  <p class="con">❌ Complex certificate management (needs a service mesh or PKI)</p>
+  <p class="con">❌ Certificate rotation is operationally challenging</p>
+</div>
+
+<div class="analogy-box">
+  <h3>🏢 Analogy: Office Building Security</h3>
+  <p><strong>API Key</strong> = a guest pass. Anyone with the pass can enter. If it's stolen, you have to change all the locks.</p>
+  <p><strong>JWT</strong> = an employee badge with your photo and access level. The guard at the door checks it. But if someone steals it, they can use it until it expires.</p>
+  <p><strong>mTLS</strong> = a biometric scan + ID card. Both you and the building verify each other's identity. Much harder to fake, but expensive to set up.</p>
+</div>
+
+<h2>2. The Principle of Least Privilege</h2>
+
+<p>Every service should only have the permissions it absolutely needs — no more. This limits the blast radius if a service is compromised.</p>
+
+<p><strong>Example:</strong> The Order Service needs to <em>read</em> from the Product catalog but should never be able to <em>delete</em> products. The Payment Service needs to <em>write</em> to the Payments database but should never access the User database.</p>
+
+<p><strong>As an EM:</strong> This is a process concern. Make sure your team reviews service permissions regularly. A service that was read-only 6 months ago might have accumulated unnecessary write permissions over time.</p>
+
+<h2>3. Deployment Strategies</h2>
+
+<p>In microservices, you deploy services independently — hundreds of times per day at scale. The deployment strategy determines how users experience the transition from old version to new version.</p>
+
+<div class="pattern-card">
+  <h3>🔴 Recreate (Basic)</h3>
+  <p>Shut down the old version, deploy the new version. Simple but causes downtime.</p>
+  <div class="diagram-ascii">
+  [v1 running] ──▶ [v1 stopped] ──▶ [v2 starting] ──▶ [v2 running]
+                       ↑
+                    DOWNTIME
+  </div>
+  <p class="con">❌ Downtime during deployment</p>
+  <p class="pro">✅ Simple, no resource overhead</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🟢 Blue-Green Deployment</h3>
+  <p>Maintain two identical environments: Blue (current) and Green (new). Deploy to Green, test it, then switch traffic from Blue to Green.</p>
+  <div class="diagram-ascii">
+  Before:                          After:
+  Users ──▶ [Blue: v1]             Users ──▶ [Green: v2]
+           [Green: idle]                    [Blue: v1 idle]
+
+  Rollback: switch traffic back to Blue (instant)
+  </div>
+  <p class="pro">✅ Instant rollback — just switch traffic back</p>
+  <p class="pro">✅ Zero downtime</p>
+  <p class="con">❌ Requires 2x infrastructure (expensive)</p>
+  <p class="con">❌ Database migrations are tricky (both versions must be compatible)</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🐤 Canary Deployment</h3>
+  <p>Deploy the new version to a small percentage of traffic (5%), monitor for errors, then gradually increase (25% → 50% → 100%).</p>
+  <div class="diagram-ascii">
+  Step 1:  Users ──95%──▶ [v1]
+                  ──5%───▶ [v2]  ← canary
+
+  Step 2:  Users ──75%──▶ [v1]
+                  ──25%──▶ [v2]
+
+  Step 3:  Users ───0%──▶ [v1]
+                  ──100%─▶ [v2]  ← full rollout
+
+  If errors detected at any step → rollback to previous percentage
+  </div>
+  <p class="pro">✅ Limits blast radius — only 5% of users affected if something breaks</p>
+  <p class="pro">✅ Real-world testing with production traffic</p>
+  <p class="con">❌ Slower rollout — takes time to reach 100%</p>
+  <p class="con">❌ Requires good monitoring to detect issues in the canary</p>
+</div>
+
+<div class="pattern-card">
+  <h3>🚦 Feature Flags (Bonus)</h3>
+  <p>Deploy code with new features disabled by default. Enable features for specific users or percentages without redeploying.</p>
+  <p class="pro">✅ Decouple deployment from release — deploy anytime, release when ready</p>
+  <p class="pro">✅ Easy rollback — just flip the flag off</p>
+  <p class="pro">✅ A/B testing — enable for 50% of users and compare</p>
+  <p class="con">❌ Technical debt — old flags accumulate and must be cleaned up</p>
+  <p class="con">❌ Code becomes more complex with flag checks everywhere</p>
+</div>
+
+<h2>4. CI/CD Pipeline for Microservices</h2>
+
+<p><span class="highlight">CI/CD</span> (Continuous Integration / Continuous Deployment) is the backbone of microservices delivery. Each service has its own pipeline:</p>
+
+<div class="diagram-ascii">
+MICROSERVICES CI/CD PIPELINE
+════════════════════════════
+
+  Developer pushes code
+         │
+         ▼
+  ┌──────────────┐
+  │  Build       │ Compile, package
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Unit Tests  │ Fast, isolated
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Integration │ Test with dependencies
+  │  Tests       │ (test DB, message queue)
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Security    │ Scan for vulnerabilities
+  │  Scan        │ (dependencies, secrets)
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Build       │ Create container image
+  │  Container   │ (Docker)
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Deploy to   │ Staging environment
+  │  Staging     │ Run smoke tests
+  └──────┬───────┘
+         ▼
+  ┌──────────────┐
+  │  Deploy to   │ Canary or Blue-Green
+  │  Production  │ Monitor metrics
+  └──────────────┘
+</div>
+
+<p><strong>Key principle:</strong> Each service has its <em>own</em> pipeline. The Order Service can be deployed independently of the Payment Service. This is what enables teams to move at different speeds.</p>
+
+<h2>5. Containerization & Orchestration (Brief)</h2>
+
+<p>You'll hear these terms in almost every microservices interview. You don't need deep technical knowledge, but you should understand the concepts:</p>
+
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>What It Is</th><th>Analogy</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Container (Docker)</strong></td><td>A lightweight, portable package that includes the application and all its dependencies. Runs the same way on any machine.</td><td>Shipping container — standardized, self-contained, can go on any ship.</td></tr>
+    <tr><td><strong>Orchestrator (Kubernetes)</strong></td><td>Manages containers at scale — starts them, stops them, restarts failed ones, scales them up/down.</td><td>Air traffic control — manages which planes (containers) go where, handles emergencies.</td></tr>
+    <tr><td><strong>Service Mesh (Istio, Linkerd)</strong></td><td>A dedicated layer for service-to-service communication. Handles mTLS, load balancing, retries, observability — without changing application code.</td><td>The road system between cities — handles traffic rules, tolls, and road conditions so drivers just focus on driving.</td></tr>
+  </tbody>
+</table>
+
+<div class="analogy-box">
+  <h3>📦 Analogy: Restaurant Kitchen</h3>
+  <p><strong>Containers</strong> are like standardized meal kits — everything needed for one dish, pre-packaged, works in any kitchen.</p>
+  <p><strong>Kubernetes</strong> is like the kitchen manager — decides which chef cooks which dish, replaces a chef who calls in sick, and adds more chefs when the restaurant is busy.</p>
+  <p><strong>Service Mesh</strong> is like the restaurant's internal communication system — walkie-talkies between kitchen staff that handle encryption, priority routing, and logging automatically.</p>
+</div>
+
+<h2>6. Key Terminology</h2>
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td><strong>JWT (JSON Web Token)</strong></td><td>A compact, self-contained token that securely transmits identity and claims between parties. Used for authentication and authorization.</td></tr>
+    <tr><td><strong>mTLS (Mutual TLS)</strong></td><td>Both client and server present certificates to verify each other's identity. Provides strong service-to-service authentication and encryption.</td></tr>
+    <tr><td><strong>Least Privilege</strong></td><td>A security principle where each service has only the minimum permissions it needs to function.</td></tr>
+    <tr><td><strong>Blue-Green Deployment</strong></td><td>Two identical environments. Deploy to the idle one, then switch traffic. Instant rollback.</td></tr>
+    <tr><td><strong>Canary Deployment</strong></td><td>Deploy to a small percentage of traffic first, monitor, then gradually increase. Limits blast radius.</td></tr>
+    <tr><td><strong>Feature Flag</strong></td><td>A configuration toggle that enables/disables a feature at runtime without redeploying code.</td></tr>
+    <tr><td><strong>CI/CD</strong></td><td>Continuous Integration (automatically build and test on every code change) and Continuous Deployment (automatically deploy to production).</td></tr>
+    <tr><td><strong>Container</strong></td><td>A lightweight, portable package of an application and its dependencies. Runs consistently across environments.</td></tr>
+    <tr><td><strong>Orchestration</strong></td><td>Automated management of containers — scheduling, scaling, healing, load balancing. Kubernetes is the standard.</td></tr>
+    <tr><td><strong>Service Mesh</strong></td><td>A dedicated infrastructure layer for service-to-service communication, handling security, observability, and resilience transparently.</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "How do you handle authentication between microservices?"</strong><br>
+  <em>Strong answer: "It depends on the security requirements. For user-facing authentication, we use JWTs — the API Gateway validates the token and passes user context to downstream services. For service-to-service communication, we use mTLS — each service has a certificate, and both sides verify each other. This ensures that even if someone gains access to the network, they can't impersonate a service. We also apply the principle of least privilege — each service only has the permissions it absolutely needs."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "How do you deploy microservices without downtime?"</strong><br>
+  <em>Strong answer: "We use canary deployments. The new version gets 5% of traffic initially. We monitor error rates and latency — if they look healthy, we gradually increase to 25%, 50%, then 100%. If we see issues at any point, we roll back instantly. For critical services, we also use blue-green deployments where we maintain two identical environments and switch traffic atomically. Feature flags let us decouple deployment from release — we can deploy code with features disabled and enable them independently."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What's the role of containers and Kubernetes in microservices?"</strong><br>
+  <em>Strong answer: "Containers package each service with its dependencies, ensuring it runs the same way in development, staging, and production. Kubernetes manages those containers at scale — it handles scheduling, auto-scaling, self-healing (restarting failed containers), and load balancing. Together, they provide the operational foundation that makes it feasible to run hundreds of microservices reliably. A service mesh like Istio adds a communication layer that handles mTLS, retries, and observability without changing application code."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>JWT = who is this user? mTLS = who is this service? Canary = deploy carefully. Containers = package once, run anywhere. Kubernetes = manage at scale.</strong></p>
+  <p style="margin-top: 10px;">As an EM, you own the deployment process and security posture. You don't need to configure Kubernetes, but you should know: <em>"What's our deployment strategy? How do we handle rollbacks? What's our security review process? How do we manage secrets?"</em></p>
+</div>
+
+<h2>8. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l7"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-06-observability-monitoring.html" class="nav-link">← Previous: Observability & Monitoring</a>
+  <a href="./lesson-08-system-design-walkthrough.html" class="nav-link">Next: System Design Walkthrough →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL7 = [
+  {
+    q: "What's the key difference between JWT and mTLS?",
+    options: [
+      { text: "JWT is for encryption, mTLS is for authentication", correct: false, explanation: "It's the other way around in terms of primary purpose. JWT carries identity claims; mTLS verifies identity with certificates." },
+      { text: "JWT verifies user identity and carries claims; mTLS verifies service identity with certificates and encrypts traffic", correct: true, explanation: "Correct. JWT answers 'who is this user?' mTLS answers 'who is this service?' They solve different problems and are often used together." },
+      { text: "JWT is used for external APIs, mTLS is used for internal APIs", correct: false, explanation: "Both can be used for either. JWT is common at the gateway for user auth; mTLS is common for service-to-service." },
+      { text: "They're the same thing — just different names for token-based authentication", correct: false, explanation: "They're fundamentally different. JWT is a token format; mTLS is a certificate-based mutual authentication protocol." }
+    ]
+  },
+  {
+    q: "Why is canary deployment preferred over blue-green for most microservices?",
+    options: [
+      { text: "Canary deployment is simpler to set up", correct: false, explanation: "Canary is actually more complex — it requires traffic splitting and monitoring." },
+      { text: "Canary deployment doesn't require any additional infrastructure", correct: false, explanation: "Both require similar infrastructure. The difference is in how traffic is routed." },
+      { text: "Canary limits blast radius by exposing only a small percentage of users to the new version first, and provides real-world testing with production traffic", correct: true, explanation: "Correct. If the new version has a bug, only 5% of users are affected. And you get real production validation before full rollout." },
+      { text: "Canary deployment is faster than blue-green", correct: false, explanation: "Canary is actually slower — it gradually ramps up. Blue-green is instant. The trade-off is safety vs speed." }
+    ]
+  },
+  {
+    q: "A service was compromised due to having excessive database permissions. Which principle was violated?",
+    options: [
+      { text: "Defense in depth", correct: false, explanation: "Defense in depth is about multiple security layers. The issue here is specifically about excessive permissions." },
+      { text: "Least privilege — the service had more permissions than it needed, expanding the blast radius of the compromise", correct: true, explanation: "Correct. Least privilege means each service gets only the minimum permissions needed. Excessive permissions mean a compromise causes more damage." },
+      { text: "Separation of concerns", correct: false, explanation: "Separation of concerns is about modularity, not security permissions." },
+      { text: "Zero trust", correct: false, explanation: "Zero trust is a broader philosophy of 'never trust, always verify.' The specific violation here is least privilege." }
+    ]
+  },
+  {
+    q: "What's the primary benefit of feature flags?",
+    options: [
+      { text: "They make code run faster by disabling unused features", correct: false, explanation: "Feature flags add conditional checks — they don't improve performance." },
+      { text: "They decouple deployment from release — you can deploy code anytime and enable features independently without redeploying", correct: true, explanation: "Correct. This is the core value. Deploy on your schedule, release on the business's schedule. Rollback is just flipping a flag." },
+      { text: "They replace the need for testing since features can be disabled if they break", correct: false, explanation: "Feature flags don't replace testing. They complement it by providing an additional safety net." },
+      { text: "They eliminate the need for CI/CD pipelines", correct: false, explanation: "Feature flags work WITH CI/CD pipelines, not instead of them." }
+    ]
+  }
+];
+
+function shuffleOptions(q) {
+  const opts = q.options.map((o, i) => ({ ...o, origIdx: i }));
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return { q: q.q, options: opts };
+}
+
+function renderQuizL7(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    const shuffled = shuffleOptions(q);
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${shuffled.q}</p>`;
+    shuffled.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL7(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL7(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL7[qIdx].options.find(o => o.correct).explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL7[qIdx].options.find(o => o.correct).explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL7('quiz-l7', quizL7);
+</script>
+
+</body>
+</html>

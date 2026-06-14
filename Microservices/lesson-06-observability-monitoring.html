@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6 — Observability & Monitoring</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 75%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .three-pillars {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .pillar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .pillar .icon { font-size: 2rem; margin-bottom: 8px; }
+  .pillar h4 { color: var(--accent-light); margin-bottom: 8px; font-size: 0.95rem; }
+  .pillar p { font-size: 0.85rem; color: var(--text-muted); }
+  @media (max-width: 600px) {
+    .three-pillars { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 6: Observability & Monitoring</h1>
+<p class="subtitle">You can't fix what you can't see — and in microservices, there's a lot to see.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>In a monolith, you check one log file and one dashboard. In microservices, a single user request touches 5-10 services across multiple servers. When something breaks, how do you know <em>where</em>? Observability is what makes microservices operable. Interviewers ask: <em>"How do you know your system is healthy?"</em> As an EM, you'll also be asked about on-call processes, incident response, and SLOs — all of which depend on observability.</p>
+</div>
+
+<h2>1. The Three Pillars of Observability</h2>
+
+<p>Observability is the ability to understand what's happening inside your system from the outside. It rests on three pillars:</p>
+
+<div class="three-pillars">
+  <div class="pillar">
+    <div class="icon">📊</div>
+    <h4>Metrics</h4>
+    <p>Numerical measurements over time. CPU usage, request rate, error rate, latency percentiles. "How many? How fast?"</p>
+  </div>
+  <div class="pillar">
+    <div class="icon">📝</div>
+    <h4>Logs</h4>
+    <p>Timestamped records of discrete events. "User 123 placed order 456." Text or structured (JSON). "What happened?"</p>
+  </div>
+  <div class="pillar">
+    <div class="icon">🔗</div>
+    <h4>Traces</h4>
+    <p>Following a single request across all services it touches. "This request went through Auth → Order → Payment → Inventory. It was slow at Payment." "Where did it go?"</p>
+  </div>
+</div>
+
+<div class="analogy-box">
+  <h3>🏥 Analogy: Hospital Patient Monitoring</h3>
+  <p><strong>Metrics</strong> are like the vital signs monitor — heart rate, blood pressure, temperature. Continuous numerical data that tells you if something is trending wrong.</p>
+  <p><strong>Logs</strong> are like the doctor's notes — "Patient reported chest pain at 14:30." Discrete events recorded with context.</p>
+  <p><strong>Traces</strong> are like following a patient's journey through the hospital — they checked in at reception, went to radiology, then the lab, then the doctor. If treatment was delayed, you can see <em>where</em> they got stuck.</p>
+</div>
+
+<h2>2. Metrics — The Pulse of Your System</h2>
+
+<p>Metrics are aggregated numerical data collected over time. They answer: <em>Is the system healthy? Is it getting worse?</em></p>
+
+<p><strong>The Four Golden Signals</strong> (from Google's SRE book — very interview-relevant):</p>
+<table class="comparison-table">
+  <thead><tr><th>Signal</th><th>What It Measures</th><th>Why It Matters</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Latency</strong></td><td>Time to serve a request</td><td>The user-facing signal. High latency = unhappy users. Track p50, p95, p99 percentiles, not just averages.</td></tr>
+    <tr><td><strong>Traffic</strong></td><td>Demand on the system</td><td>Requests per second. Helps you understand load patterns and plan capacity.</td></tr>
+    <tr><td><strong>Errors</strong></td><td>Rate of failed requests</td><td>Explicit failures (HTTP 500) and implicit failures (200 OK but wrong content).</td></tr>
+    <tr><td><strong>Saturation</strong></td><td>How "full" the system is</td><td>CPU, memory, disk, connection pool utilization. The leading indicator of problems.</td></tr>
+  </tbody>
+</table>
+
+<p><strong>RED Method</strong> (for microservices specifically):</p>
+<ul>
+  <li><strong>R</strong>ate — requests per second</li>
+  <li><strong>E</strong>rrors — failed requests per second</li>
+  <li><strong>D</strong>uration — latency distribution (p50, p95, p99)</li>
+</ul>
+
+<h2>3. Logs — What Happened</h2>
+
+<p>Logs are timestamped records of events. In microservices, each service produces its own logs. The challenge is <strong>aggregating</strong> them into one searchable place.</p>
+
+<div class="diagram-ascii">
+LOG AGGREGATION ARCHITECTURE
+════════════════════════════
+
+  Auth Service    Order Service    Payment Service    Inventory Svc
+  ┌──────────┐    ┌──────────┐    ┌──────────────┐   ┌──────────┐
+  │ app.log  │    │ app.log  │    │  app.log     │   │ app.log  │
+  └────┬─────┘    └────┬─────┘    └──────┬───────┘   └────┬─────┘
+       │               │                 │                 │
+       └───────────────┴────────┬────────┴─────────────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │   Log Aggregator    │
+                    │  (ELK Stack /       │
+                    │   Datadog /         │
+                    │   Splunk)           │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │  Search & Dashboard │
+                    │  "Show me all       │
+                    │   errors from       │
+                    │   Order Service     │
+                    │   in last hour"     │
+                    └─────────────────────┘
+</div>
+
+<p><strong>Best practice: Structured logging.</strong> Instead of:</p>
+<div class="diagram-ascii" style="background: var(--surface); padding: 12px; border-radius: 6px;">
+2024-01-15 14:30:00 ERROR User 123 failed to place order 456: payment declined
+</div>
+<p>Use JSON (structured):</p>
+<div class="diagram-ascii" style="background: var(--surface); padding: 12px; border-radius: 6px;">
+{"timestamp":"2024-01-15T14:30:00Z","level":"ERROR","service":"order-service",
+ "userId":123,"orderId":456,"error":"payment_declined","traceId":"abc-123"}
+</div>
+<p>Structured logs are machine-parseable — you can filter, aggregate, and alert on specific fields.</p>
+
+<h2>4. Distributed Tracing — Following the Request</h2>
+
+<p>This is the most microservices-specific observability concept. A single user request might touch 5-10 services. <span class="highlight">Distributed tracing</span> follows that request across all services, showing you the complete path and where time was spent.</p>
+
+<div class="analogy-box">
+  <h3>📦 Analogy: Package Tracking</h3>
+  <p>When you order something online, you get a tracking number. You can see: picked up at warehouse → arrived at sorting facility → out for delivery → delivered. Each step has a timestamp. If the package is stuck, you can see <em>exactly where</em>. A trace ID works the same way — it's the "tracking number" for a request as it moves through your services.</p>
+</div>
+
+<div class="diagram-ascii">
+DISTRIBUTED TRACE VISUALIZATION (Span Timeline)
+════════════════════════════════════════════════
+
+  Trace ID: abc-123 (total: 850ms)
+  ─────────────────────────────────────────────────────────
+
+  Frontend     ████████████████████████████████████  850ms
+  │
+  ├── Auth Service     ████  120ms
+  │   │
+  │   └── Auth DB       ██  80ms
+  │
+  ├── Order Service     ████████████████████  450ms  ← bottleneck!
+  │   │
+  │   ├── Payment Svc   ██████████  300ms  ← slow!
+  │   │   │
+  │   │   └── Bank API  ████████  250ms  ← external dependency
+  │   │
+  │   └── Inventory Svc ██  50ms
+  │
+  └── Notification Svc  ██  30ms (async, after response)
+
+  🔍 Insight: The Bank API is the bottleneck (250ms of 850ms total)
+</div>
+
+<p><strong>Key terms:</strong></p>
+<ul>
+  <li><strong>Trace</strong> — the complete journey of a request across all services</li>
+  <li><strong>Span</strong> — a single operation within a trace (e.g., "Auth Service validating token")</li>
+  <li><strong>Trace ID</strong> — a unique identifier that follows the request across all services</li>
+  <li><strong>Parent/Child span</strong> — spans form a tree: the Order Service span is the parent of the Payment Service span</li>
+</ul>
+
+<p><strong>Popular tools:</strong> Jaeger, Zipkin, AWS X-Ray, Datadog APM, OpenTelemetry (the emerging standard)</p>
+
+<h2>5. Alerting — Knowing Something Is Wrong Before Users Do</h2>
+
+<p>Observability without alerting is like having a smoke detector with no sound. <span class="highlight">Alerting</strong> notifies your team when something crosses a threshold.</p>
+
+<div class="pattern-card">
+  <h3>⚠️ Alerting Anti-Patterns (EM Perspective)</h3>
+  <p><strong>Alert fatigue:</strong> Too many alerts → team ignores all of them → real issues get missed. As an EM, you should push for:</p>
+  <ul>
+    <li><strong>Actionable alerts only</strong> — every alert should require a human action. If no one needs to do something, it's not an alert — it's a dashboard widget.</li>
+    <li><strong>Alert on symptoms, not causes</strong> — "checkout success rate dropped below 95%" not "CPU is high on server 3."</li>
+    <li><strong>SLO-based alerts</strong> — alert when you're burning through your error budget too fast (more on this below).</li>
+  </ul>
+</div>
+
+<h2>6. SLOs, SLIs, and Error Budgets</h2>
+
+<p>These concepts from Google's SRE methodology are increasingly common in EM interviews:</p>
+
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><strong>SLI</strong> (Service Level Indicator)</td><td>A specific measurement of service performance</td><td>"99th percentile latency of checkout API"</td></tr>
+    <tr><td><strong>SLO</strong> (Service Level Objective)</td><td>The target value for an SLI</td><td>"p99 latency &lt; 500ms for 99.9% of requests"</td></tr>
+    <tr><td><strong>SLA</strong> (Service Level Agreement)</td><td>A contractual commitment with consequences</td><td>"If uptime &lt; 99.9%, customer gets 10% credit"</td></tr>
+    <tr><td><strong>Error Budget</strong></td><td>The allowable amount of failure within an SLO</td><td>"If SLO is 99.9% uptime, error budget = 43.8 min/month of downtime"</td></tr>
+  </tbody>
+</table>
+
+<div class="analogy-box">
+  <h3>💰 Analogy: Monthly Budget</h3>
+  <p>Think of an error budget like a monthly spending budget. If your SLO allows 99.9% uptime, you have ~43 minutes of "allowed downtime" per month. If you spend it all in the first week (a major incident), you might freeze feature releases until the budget resets — because you can't afford more downtime. This is how error budgets drive <strong>engineering decisions</strong> — they create a trade-off between velocity (new features) and stability (reliability).</p>
+</div>
+
+<h2>7. Key Terminology</h2>
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Observability</strong></td><td>The ability to understand a system's internal state from its external outputs (metrics, logs, traces).</td></tr>
+    <tr><td><strong>Metrics</strong></td><td>Numerical measurements collected over time (CPU, request rate, error rate, latency).</td></tr>
+    <tr><td><strong>Logs</strong></td><td>Timestamped records of discrete events, ideally in structured (JSON) format.</td></tr>
+    <tr><td><strong>Distributed Tracing</strong></td><td>Following a single request across all services it touches, showing the complete path and timing.</td></tr>
+    <tr><td><strong>Trace / Span</strong></td><td>A trace is the complete request journey. A span is one operation within that journey.</td></tr>
+    <tr><td><strong>Trace ID</strong></td><td>A unique identifier that follows a request across all services for correlation.</td></tr>
+    <tr><td><strong>Four Golden Signals</strong></td><td>Latency, Traffic, Errors, Saturation — the four key metrics for monitoring a service.</td></tr>
+    <tr><td><strong>RED Method</strong></td><td>Rate, Errors, Duration — the three key metrics for each microservice.</td></tr>
+    <tr><td><strong>SLO / SLI / SLA</strong></td><td>Service Level Objective (target), Indicator (measurement), Agreement (contract).</td></tr>
+    <tr><td><strong>Error Budget</strong></td><td>The allowable amount of failure within an SLO, used to balance velocity vs stability.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "How do you monitor a microservices architecture?"</strong><br>
+  <em>Strong answer: "Three pillars: metrics, logs, and traces. Metrics tell us if the system is healthy — we track the four golden signals: latency, traffic, errors, and saturation. Logs tell us what happened — each service emits structured logs that aggregate into a central system. Traces tell us where a request went — using a trace ID that follows the request across all services, so we can pinpoint exactly where latency or failures occur. For alerting, we use SLO-based alerts so the team only gets paged for issues that actually affect users."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "A user reports that checkout is slow. How do you investigate?"</strong><br>
+  <em>Strong answer: "First, I'd check the metrics dashboard — is checkout latency elevated across all users or just this one? If it's widespread, I'd look at the distributed trace for a slow request to see which service in the chain is the bottleneck. Then I'd check that service's logs for errors or warnings. If it's just one user, I'd look at their specific trace to see if it's a data-specific issue — maybe their cart has an unusual number of items, or their payment method requires extra verification."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What are SLOs and why do they matter?"</strong><br>
+  <em>Strong answer: "SLOs are Service Level Objectives — specific, measurable targets for service reliability. For example, '99.9% of checkout requests complete within 500ms.' They matter because they create a shared understanding of what 'good enough' reliability looks like. The error budget — the gap between 100% and the SLO — gives us a framework for balancing velocity and reliability. If we have budget, we can take risks (ship features fast). If we're burning budget, we focus on stability. It turns reliability from a vague goal into a concrete, measurable trade-off."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>Metrics = is it healthy? Logs = what happened? Traces = where did it go? SLOs = how healthy is good enough?</strong></p>
+  <p style="margin-top: 10px;">As an EM, observability is your window into the system. You don't need to set up the tools, but you should know what your team monitors, how they get alerted, and what happens when an SLO is breached. Ask: <em>"What are our SLOs? How do we handle error budget exhaustion? What's our mean time to detection?"</em></p>
+</div>
+
+<h2>9. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l6"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-05-fault-tolerance-resilience.html" class="nav-link">← Previous: Fault Tolerance & Resilience</a>
+  <a href="./lesson-07-security-deployment.html" class="nav-link">Next: Security & Deployment →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL6 = [
+  {
+    q: "What are the three pillars of observability?",
+    options: [
+      { text: "Authentication, Authorization, and Auditing", correct: false, explanation: "Those are security concepts, not observability pillars." },
+      { text: "Metrics, Logs, and Traces", correct: true, explanation: "Correct. Metrics tell you if the system is healthy, logs tell you what happened, and traces tell you where a request went across services." },
+      { text: "Monitoring, Alerting, and Dashboards", correct: false, explanation: "These are practices built ON TOP of the three pillars, not the pillars themselves." },
+      { text: "Uptime, Latency, and Throughput", correct: false, explanation: "These are specific metrics, not the foundational pillars of observability." }
+    ]
+  },
+  {
+    q: "What does distributed tracing help you identify?",
+    options: [
+      { text: "Which server has the highest CPU usage", correct: false, explanation: "That's a metrics concern. Traces follow individual requests, not server resources." },
+      { text: "The complete path of a request across all services and where latency or failures occur", correct: true, explanation: "Correct. Distributed tracing assigns a trace ID to each request and follows it through every service, showing you exactly where time was spent or where it failed." },
+      { text: "Which database queries are running slowly", correct: false, explanation: "That's database monitoring. Traces operate at the service/request level." },
+      { text: "How many users are currently logged in", correct: false, explanation: "That's a metric (concurrent users), not a trace." }
+    ]
+  },
+  {
+    q: "What is an error budget, and how does it affect engineering decisions?",
+    options: [
+      { text: "The budget allocated to fixing production bugs each quarter", correct: false, explanation: "Error budget is about allowable failure, not financial budget for bug fixes." },
+      { text: "The allowable amount of failure within an SLO — it creates a trade-off between shipping new features and focusing on stability", correct: true, explanation: "Correct. If your SLO is 99.9% uptime, your error budget is the remaining 0.1%. When you have budget, you can move fast. When it's exhausted, you focus on reliability." },
+      { text: "The number of errors a service can handle before it crashes", correct: false, explanation: "That's more like a circuit breaker threshold, not an error budget." },
+      { text: "The time reserved each sprint for handling incidents", correct: false, explanation: "That's incident capacity planning, not an error budget." }
+    ]
+  },
+  {
+    q: "Why should you alert on symptoms rather than causes?",
+    options: [
+      { text: "Because causes are harder to measure technically", correct: false, explanation: "Causes are often measurable. The issue is that the same cause can have different impacts." },
+      { text: "Because symptoms are what users actually experience — alerting on 'checkout success rate dropped' is more actionable than 'CPU is high'", correct: true, explanation: "Correct. High CPU might not affect users at all. But a drop in checkout success rate definitely does. Symptom-based alerts are directly tied to user impact." },
+      { text: "Because cause-based alerts are more expensive to implement", correct: false, explanation: "Cost isn't the reason. It's about relevance and actionability." },
+      { text: "Because symptoms always appear before causes in distributed systems", correct: false, explanation: "It's the opposite — causes precede symptoms. But symptoms are what matter to users." }
+    ]
+  }
+];
+
+function shuffleOptions(q) {
+  const opts = q.options.map((o, i) => ({ ...o, origIdx: i }));
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return { q: q.q, options: opts };
+}
+
+function renderQuizL6(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    const shuffled = shuffleOptions(q);
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${shuffled.q}</p>`;
+    shuffled.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL6(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL6(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL6[qIdx].options.find(o => o.correct).explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL6[qIdx].options.find(o => o.correct).explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL6('quiz-l6', quizL6);
+</script>
+
+</body>
+</html>

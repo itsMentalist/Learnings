@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 — Monolith vs. Microservices</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .mermaid-wrap {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 24px;
+    margin: 24px 0;
+    text-align: center;
+    overflow-x: auto;
+  }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 12%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 1: Monolith vs. Microservices</h1>
+<p class="subtitle">The foundational architectural decision — and the first thing interviewers ask about.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>As an Engineering Manager, you won't be drawing architecture diagrams from scratch. But you <strong>will</strong> be asked: <em>"How would you approach decomposing this system?"</em> or <em>"When would you choose microservices over a monolith?"</em> Your ability to discuss trade-offs confidently signals that you can lead architects, not just manage them.</p>
+</div>
+
+<h2>1. What Is a Monolith?</h2>
+<p>A <span class="highlight">monolith</span> is a single, unified application where all functionality — user interface, business logic, data access — is packaged and deployed as <strong>one unit</strong>.</p>
+
+<div class="analogy-box">
+  <h3>🏢 Analogy: The Shopping Mall</h3>
+  <p>Think of a monolith as a <strong>single large building</strong> — like a department store. Everything is under one roof: electronics, clothing, food court, customer service. If the electrical system goes down, <em>everything</em> stops. But it's easy to manage because there's one building, one security team, one HVAC system.</p>
+</div>
+
+<p><strong>Key characteristics:</strong></p>
+<ul>
+  <li><strong>Single codebase</strong> — all modules share one repository and one deployable artifact.</li>
+  <li><strong>Shared database</strong> — one database serves the entire application.</li>
+  <li><strong>Tight coupling</strong> — changing one module can ripple into others.</li>
+  <li><strong>Simple to start</strong> — one build, one deployment, one thing to monitor.</li>
+</ul>
+
+<h2>2. What Are Microservices?</h2>
+<p>A <span class="highlight">microservices architecture</span> breaks the application into <strong>small, independent services</strong>, each responsible for a single business capability. Each service runs in its own process, has its own database, and communicates over the network.</p>
+
+<div class="analogy-box">
+  <h3>🏘️ Analogy: The Shopping District</h3>
+  <p>Think of microservices as a <strong>strip of independent shops</strong>. The coffee shop, bookstore, and gym each have their own building, their own staff, their own cash register. If the coffee shop's espresso machine breaks, the bookstore is unaffected. But now you need roads between shops, a directory to find them, and each shop needs its own utilities.</p>
+</div>
+
+<p><strong>Key characteristics:</strong></p>
+<ul>
+  <li><strong>Service independence</strong> — each service can be developed, deployed, and scaled independently.</li>
+  <li><strong>Database-per-service</strong> — each service owns its data.</li>
+  <li><strong>Loose coupling</strong> — services communicate through well-defined APIs or messages.</li>
+  <li><strong>Distributed complexity</strong> — the network between services is now part of your system.</li>
+</ul>
+
+<h2>3. Side-by-Side Comparison</h2>
+<table class="comparison-table">
+  <thead>
+    <tr>
+      <th>Dimension</th>
+      <th>Monolith</th>
+      <th>Microservices</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Deployment</strong></td>
+      <td>One deployable unit. Simple.</td>
+      <td>Many independent deployments. Needs automation (CI/CD).</td>
+    </tr>
+    <tr>
+      <td><strong>Scaling</strong></td>
+      <td>Scale the whole app even if only one feature is hot. <span class="tag tag-red">Wasteful</span></td>
+      <td>Scale only the services that need it. <span class="tag tag-green">Efficient</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tech Stack</strong></td>
+      <td>One language/framework for everything.</td>
+      <td>Each service can use a different stack. <span class="tag tag-green">Flexibility</span></td>
+    </tr>
+    <tr>
+      <td><strong>Team Structure</strong></td>
+      <td>One large team or tightly coordinated teams.</td>
+      <td>Small autonomous teams per service (Conway's Law).</td>
+    </tr>
+    <tr>
+      <td><strong>Data Consistency</strong></td>
+      <td>ACID transactions in one database. <span class="tag tag-green">Simple</span></td>
+      <td>Eventual consistency across services. <span class="tag tag-red">Complex</span></td>
+    </tr>
+    <tr>
+      <td><strong>Failure Isolation</strong></td>
+      <td>One bug can crash the entire app. <span class="tag tag-red">Risky</span></td>
+      <td>One service failing doesn't bring down others. <span class="tag tag-green">Resilient</span></td>
+    </tr>
+    <tr>
+      <td><strong>Operational Overhead</strong></td>
+      <td>Low — one thing to monitor, log, deploy. <span class="tag tag-green">Simple</span></td>
+      <td>High — need service discovery, logging aggregation, distributed tracing. <span class="tag tag-red">Complex</span></td>
+    </tr>
+    <tr>
+      <td><strong>Best For</strong></td>
+      <td>Startups, small teams, simple domains.</td>
+      <td>Large orgs, complex domains, teams needing autonomy.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. The EM Perspective: What Interviewers Really Want</h2>
+<p>As an Engineering Manager, the interviewer isn't testing whether you can <em>build</em> microservices. They want to know if you can:</p>
+
+<div class="interview-q">
+  <strong>Q: "When would you recommend microservices to your team?"</strong><br>
+  <em>Strong answer: "When the team is large enough that a monolith creates coordination bottlenecks — merge conflicts, coupled deployments, slow release cycles. Microservices buy you team autonomy and independent deployability. But I'd push back if a small team wanted to start with microservices — the operational overhead isn't worth it until the domain complexity justifies it."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What are the risks of moving to microservices?"</strong><br>
+  <em>Strong answer: "Distributed systems are hard. You trade code complexity for operational complexity. Your team needs maturity in CI/CD, monitoring, and incident response. Data consistency becomes eventual, not immediate. And if your team is small, you'll spend more time on infrastructure than on business value."</em>
+</div>
+
+<h2>5. The Golden Rule</h2>
+<div class="key-takeaway">
+  <p><strong>Start with a monolith. Extract microservices when you have a proven reason.</strong></p>
+  <p style="margin-top: 10px;">This is the industry consensus (Martin Fowler, Sam Newman, Chris Richardson all agree). Most successful microservice architectures <em>evolved</em> from monoliths. Starting with microservices prematurely is the #1 anti-pattern — sometimes called a "distributed monolith" or "nanoservice" trap.</p>
+</div>
+
+<h2>6. Distributed Monolith — The Worst of Both Worlds</h2>
+<p>A <span class="highlight">distributed monolith</span> is an anti-pattern where your system is technically split into separate services, but they remain <strong>tightly coupled</strong> in practice. You've added all the operational complexity of distributed systems without gaining any of the benefits.</p>
+
+<div class="analogy-box">
+  <h3>🏚️ Analogy: Tearing Down Walls But Keeping One Door</h3>
+  <p>Imagine tearing down the interior walls of a department store to create separate "shops" — but they all still share <strong>one cash register</strong> and <strong>one front door</strong>. You've created a mess: each shop has its own staff (teams), but customers still queue at one register (shared database), and if the door locks, no one can enter (coupled deployments). You didn't gain independence — you just added walls that don't help.</p>
+</div>
+
+<p><strong>Signs you're building a distributed monolith:</strong></p>
+<ul>
+  <li><strong>Coupled deployments</strong> — you can't deploy Service A without also deploying Service B.</li>
+  <li><strong>Shared database</strong> — multiple services read/write to the same database tables.</li>
+  <li><strong>Chatty communication</strong> — one user request triggers a cascade of synchronous calls across 5+ services.</li>
+  <li><strong>Breaking changes propagate</strong> — changing one service's API forces changes in multiple others.</li>
+  <li><strong>Cascading failures</strong> — one service going down brings down the entire system.</li>
+</ul>
+
+<div class="key-takeaway">
+  <h3>🚨 Why This Matters for EMs</h3>
+  <p>As an Engineering Manager, you should be able to <strong>spot a distributed monolith early</strong>. If your teams are complaining about "we have to deploy everything together" or "we changed one service and three others broke," those are red flags. The fix is usually: define clearer service boundaries, give each service its own data store, and introduce asynchronous communication to break synchronous chains.</p>
+</div>
+
+<div class="diagram-ascii">
+┌─────────────────────────────────────────────────────────────┐
+│                   DISTRIBUTED MONOLITH                      │
+│                      (Anti-Pattern)                         │
+│                                                             │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌────────┐  │
+│  │  Auth    │   │  Orders  │   │ Payments │   │Inventory│  │
+│  │ Service  │   │ Service  │   │ Service  │   │Service │  │
+│  └────┬─────┘   └────┬─────┘   └────┬─────┘   └───┬────┘  │
+│       │              │              │              │        │
+│       └──────────────┴──────┬───────┴──────────────┘        │
+│                             │                               │
+│              ┌──────────────▼──────────────┐                │
+│              │      SHARED DATABASE        │  ← Problem!    │
+│              └─────────────────────────────┘                │
+│                                                             │
+│   ❌ Must deploy together    ❌ Cascading failures          │
+│   ❌ Shared data ownership   ❌ No real autonomy            │
+│   ❌ All the complexity, none of the benefits               │
+└─────────────────────────────────────────────────────────────┘
+</div>
+
+<h2>7. Visual Summary</h2>
+<div class="diagram-ascii">
+┌─────────────────────────────────────────────────────────────┐
+│                        MONOLITH                             │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
+│  │   Auth   │ │  Orders  │ │ Payments │ │Inventory │       │
+│  │  Module  │ │  Module  │ │  Module  │ │  Module  │       │
+│  └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘       │
+│       └────────────┼───────────┼─────────────┘              │
+│                    ▼           ▼                             │
+│              ┌─────────────────────┐                        │
+│              │   SHARED DATABASE   │                        │
+│              └─────────────────────┘                        │
+│              ONE DEPLOYMENT UNIT                            │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│                      MICROSERVICES                          │
+│                                                             │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌────────┐  │
+│  │  Auth    │   │  Orders  │   │ Payments │   │Inventory│  │
+│  │ Service  │   │ Service  │   │ Service  │   │Service │  │
+│  │ ┌──────┐ │   │ ┌──────┐ │   │ ┌──────┐ │   │┌──────┐│  │
+│  │ │  DB  │ │   │ │  DB  │ │   │ │  DB  │ │   ││  DB  ││  │
+│  │ └──────┘ │   │ └──────┘ │   │ └──────┘ │   │└──────┘│  │
+│  └────┬─────┘   └────┬─────┘   └────┬─────┘   └───┬────┘  │
+│       │              │              │              │        │
+│       └──────────────┴──────┬───────┴──────────────┘        │
+│                             │                               │
+│                    Network (HTTP / Messages)                 │
+│              INDEPENDENT DEPLOYMENTS                        │
+└─────────────────────────────────────────────────────────────┘
+</div>
+
+<h2>8. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l1"></div>
+
+<div class="lesson-nav">
+  <span>📚 Lesson 1 of 8</span>
+  <a href="./lesson-02-communication-patterns.html" class="nav-link">Next: Communication Patterns →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL1 = [
+  {
+    q: "Your startup has 4 engineers building an e-commerce platform. A senior developer suggests starting with microservices so you 'don't end up with a big ball of mud.' What do you say?",
+    options: [
+      { text: "Agree — microservices are modern and scalable", correct: false, explanation: "This ignores the operational overhead. A 4-person team will spend more time on infrastructure than business value." },
+      { text: "Push back — start with a monolith, extract later when you have proven boundaries and team scale", correct: true, explanation: "Correct. This is the industry consensus. Start simple, extract when you have a proven reason." },
+      { text: "Compromise — build a modular monolith with clear internal boundaries", correct: true, explanation: "Also a great answer! A modular monolith gives you clean boundaries for future decomposition without distributed system complexity." },
+      { text: "Defer to the architect — it's a technical decision, not a management one", correct: false, explanation: "As an EM, architectural decisions are absolutely your concern — they affect team structure, delivery speed, and operational cost." }
+    ]
+  },
+  {
+    q: "What's the single biggest operational risk when a team moves from a monolith to microservices?",
+    options: [
+      { text: "Services will be written in different programming languages", correct: false, explanation: "Polyglot stacks are optional and not the core risk." },
+      { text: "The team now has to manage distributed system complexity — network failures, eventual consistency, distributed tracing, and independent deployments", correct: true, explanation: "Correct. The shift from a single-process app to a distributed system is the fundamental challenge." },
+      { text: "Developers will need to learn new frameworks", correct: false, explanation: "This is a minor concern compared to operational complexity." },
+      { text: "The database will need to be migrated to a NoSQL solution", correct: false, explanation: "Microservices don't require NoSQL. Each service can use whatever database fits its needs." }
+    ]
+  },
+  {
+    q: "As an EM, how does adopting microservices change how your teams operate day-to-day?",
+    options: [
+      { text: "It doesn't — teams just write smaller codebases", correct: false, explanation: "Microservices fundamentally change deployment, monitoring, and incident response." },
+      { text: "Teams gain autonomy (own their service end-to-end) but need stronger DevOps practices, API contracts, and incident response for distributed failures", correct: true, explanation: "Correct. Autonomy comes with operational responsibility." },
+      { text: "Teams need to coordinate more because services depend on each other", correct: false, explanation: "The goal of microservices is to reduce coordination. If teams coordinate more, it may be a distributed monolith." },
+      { text: "Each team must hire a dedicated operations engineer", correct: false, explanation: "While DevOps skills are needed, dedicated ops per team isn't required. Shared platforms and automation help." }
+    ]
+  },
+  {
+    q: "What is a 'distributed monolith' and why is it considered the worst of both worlds?",
+    options: [
+      { text: "It's a monolith that's been deployed across multiple servers for redundancy", correct: false, explanation: "That's just a scaled monolith, not a distributed monolith." },
+      { text: "Services are technically separate but tightly coupled — shared database, coupled deployments, cascading failures — all the complexity of microservices with none of the benefits", correct: true, explanation: "Correct. You've added distributed system complexity without gaining independence." },
+      { text: "It's a microservices architecture that uses synchronous communication exclusively", correct: false, explanation: "While too much sync communication is a problem, the defining issue is tight coupling through shared data and deployments." },
+      { text: "It's when a team builds microservices without using containers", correct: false, explanation: "Containers are an implementation detail, not the defining characteristic." }
+    ]
+  }
+];
+
+function renderQuiz(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${q.q}</p>`;
+    q.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswer(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswer(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  // Disable all options for this question
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  // Show feedback for selected option
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL1[qIdx].options[oIdx].explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL1[qIdx].options[oIdx].explanation;
+  }
+
+  // Highlight correct answer(s)
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+// Quiz styles
+const style = document.createElement('style');
+style.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(style);
+
+renderQuiz('quiz-l1', quizL1);
+</script>
+
+</body>
+</html>

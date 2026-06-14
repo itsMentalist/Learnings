@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8 — System Design Walkthrough</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 100%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .checklist {
+    list-style: none;
+    padding: 0;
+  }
+  .checklist li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist li:before {
+    content: "☐ ";
+    color: var(--accent-light);
+    font-size: 1.1rem;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 8: System Design Walkthrough</h1>
+<p class="subtitle">Putting it all together — design an e-commerce platform using everything you've learned.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Is the Final Lesson</h3>
+  <p>Everything from Lessons 1-7 was building to this. In an interview, you might be asked: <em>"Design an e-commerce platform"</em> or <em>"How would you architect Uber?"</em> This lesson walks through a complete design, calling out every pattern you've learned and <em>why</em> you'd use it. As an EM, you won't draw every box — but you'll know the right questions to ask and the right trade-offs to discuss.</p>
+</div>
+
+<h2>1. The Interview Framework</h2>
+
+<p>When asked to design a system, follow this structure. It shows organized thinking and ensures you don't miss anything:</p>
+
+<ol>
+  <li><strong>Requirements</strong> — Clarify functional and non-functional requirements. Ask questions.</li>
+  <li><strong>High-Level Design</strong> — Draw the major components and how they connect.</li>
+  <li><strong>Deep Dive</strong> — Zoom into the most interesting/critical components.</li>
+  <li><strong>Identify Bottlenecks</strong> — What breaks at scale? How do you handle it?</li>
+  <li><strong>Trade-offs</strong> — Every decision has a cost. Acknowledge it.</li>
+</ol>
+
+<div class="analogy-box">
+  <h3>🏗️ Analogy: Building a House</h3>
+  <p>You don't start by picking paint colors. You start with: <em>How many people live here? What's the budget? What's the climate?</em> Then you draw the floor plan. Then you decide on materials. Then you worry about plumbing and electrical. System design interviews work the same way — <strong>requirements first, details later</strong>.</p>
+</div>
+
+<h2>2. Example Prompt: "Design an E-Commerce Platform"</h2>
+
+<p>Let's walk through this step by step, calling out every pattern from Lessons 1-7.</p>
+
+<h3>Step 1: Requirements</h3>
+<p><strong>Always start by asking clarifying questions:</strong></p>
+<ul>
+  <li>How many users? (10K? 10M? 100M?)</li>
+  <li>What's the read-to-write ratio? (Browsing vs. buying)</li>
+  <li>What are the core features? (Browse, search, cart, checkout, orders, payments)</li>
+  <li>What are the non-functional requirements? (Latency, availability, consistency)</li>
+  <li>Do we need real-time inventory? Or is eventual consistency OK?</li>
+</ul>
+
+<p><strong>For this walkthrough, assume:</strong> 10M users, 100:1 read-to-write ratio, core e-commerce features, 99.9% availability target, product catalog can be eventually consistent but orders must be strongly consistent.</p>
+
+<h3>Step 2: High-Level Design</h3>
+
+<div class="diagram-ascii">
+HIGH-LEVEL ARCHITECTURE
+════════════════════════
+
+                         ┌─────────────┐
+                         │   CDN       │
+                         │ (static     │
+                         │  assets)    │
+                         └──────┬──────┘
+                                │
+  Users ───────────────────────▶│
+                                ▼
+                    ┌───────────────────────┐
+                    │     API Gateway       │ ◀── Lesson 3
+                    │  • JWT validation     │
+                    │  • Rate limiting      │
+                    │  • Routing            │
+                    └───────────┬───────────┘
+                                │
+              ┌─────────────────┼─────────────────┐
+              │                 │                 │
+              ▼                 ▼                 ▼
+     ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+     │   Product    │  │    Order     │  │   Payment    │
+     │   Service    │  │   Service    │  │   Service    │
+     │              │  │              │  │              │
+     │ ┌──────────┐ │  │ ┌──────────┐ │  │ ┌──────────┐ │
+     │ │Product DB│ │  │ │ Order DB │ │  │ │Payment DB│ │
+     │ │(MongoDB) │ │  │ │(Postgres)│ │  │ │(Postgres)│ │
+     │ └──────────┘ │  │ └──────────┘ │  │ └──────────┘ │
+     └──────────────┘  └──────┬───────┘  └──────────────┘
+                              │
+              ┌───────────────┼───────────────┐
+              │               │               │
+              ▼               ▼               ▼
+     ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+     │  Inventory   │ │ Notification │ │  Analytics   │
+     │  Service     │ │  Service     │ │  Service     │
+     └──────────────┘ └──────────────┘ └──────────────┘
+
+     ┌─────────────────────────────────────────────┐
+     │              Message Queue                   │ ◀── Lesson 2
+     │              (Kafka)                          │
+     │  • OrderPlaced events                        │
+     │  • PaymentConfirmed events                   │
+     │  • InventoryUpdated events                   │
+     └─────────────────────────────────────────────┘
+
+     ┌─────────────────────────────────────────────┐
+     │           Service Registry                   │ ◀── Lesson 3
+     │           (Consul / Eureka)                  │
+     └─────────────────────────────────────────────┘
+</div>
+
+<h3>Step 3: Deep Dive — The Order Flow (Most Critical Path)</h3>
+
+<p>This is where you show you understand <strong>all</strong> the patterns working together:</p>
+
+<div class="diagram-ascii">
+ORDER PLACEMENT FLOW — ALL PATTERNS COMBINED
+════════════════════════════════════════════
+
+  User clicks "Place Order"
+         │
+         ▼
+  ┌──────────────┐
+  │ API Gateway  │ ── Validates JWT (Lesson 7)
+  │              │ ── Checks rate limit (Lesson 3)
+  │              │ ── Logs request (Lesson 6)
+  └──────┬───────┘
+         │
+         ▼
+  ┌──────────────┐
+  │Order Service │ ── Creates order (PENDING status)
+  │              │ ── Database-per-service (Lesson 4)
+  └──────┬───────┘
+         │
+         ▼
+  ┌──────────────────────────────────────────────┐
+  │              SAGA PATTERN (Lesson 4)         │
+  │                                              │
+  │  Step 1: Payment Service ── Charge card      │
+  │          │                                   │
+  │          │ (sync call with circuit breaker,  │
+  │          │  timeout, retry — Lesson 5)       │
+  │          ▼                                   │
+  │  Step 2: Inventory Service ── Reserve items  │
+  │          │                                   │
+  │          ▼                                   │
+  │  Step 3: Order Service ── Confirm order      │
+  │                                              │
+  │  If Step 2 fails:                            │
+  │  Compensating tx: Refund payment (Lesson 4)  │
+  └──────────────────────────────────────────────┘
+         │
+         ▼
+  ┌──────────────────────────────────────────────┐
+  │  ASYNC EVENTS (Lesson 2)                     │
+  │                                              │
+  │  "OrderConfirmed" ──▶ Notification Service   │
+  │                   ──▶ Analytics Service       │
+  │                   ──▶ Search Index Service    │
+  │                                              │
+  │  (via Kafka — Lesson 2)                      │
+  │  (with DLQ for failed messages — Lesson 2)   │
+  └──────────────────────────────────────────────┘
+</div>
+
+<h3>Step 4: How Each Pattern Shows Up</h3>
+
+<table class="comparison-table">
+  <thead><tr><th>Pattern</th><th>Where It Appears</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><strong>API Gateway</strong> (L3)</td><td>Entry point for all client requests</td><td>Single entry, auth, rate limiting</td></tr>
+    <tr><td><strong>Service Discovery</strong> (L3)</td><td>Services find each other via registry</td><td>IPs change with scaling/deployments</td></tr>
+    <tr><td><strong>Database-per-Service</strong> (L4)</td><td>Each service has its own DB</td><td>Loose coupling, independent scaling</td></tr>
+    <tr><td><strong>Saga Pattern</strong> (L4)</td><td>Order → Payment → Inventory flow</td><td>Distributed transaction across services</td></tr>
+    <tr><td><strong>Async Messaging</strong> (L2)</td><td>Order events → Notification, Analytics</td><td>Decouple non-critical path from order flow</td></tr>
+    <tr><td><strong>Circuit Breaker</strong> (L5)</td><td>Order Service calling Payment Service</td><td>Prevent cascade if Payment is down</td></tr>
+    <tr><td><strong>Retry + Backoff</strong> (L5)</td><td>Transient failures in service calls</td><td>Handle temporary network issues</td></tr>
+    <tr><td><strong>Distributed Tracing</strong> (L6)</td><td>Trace ID follows order across all services</td><td>Debug latency/failures in the order flow</td></tr>
+    <tr><td><strong>SLOs/Error Budgets</strong> (L6)</td><td>Checkout success rate, p99 latency</td><td>Measure and enforce reliability</td></tr>
+    <tr><td><strong>JWT Auth</strong> (L7)</td><td>API Gateway validates user identity</td><td>Stateless user authentication</td></tr>
+    <tr><td><strong>mTLS</strong> (L7)</td><td>Service-to-service communication</td><td>Verify service identity internally</td></tr>
+    <tr><td><strong>Canary Deployment</strong> (L7)</td><td>Deploy new Order Service version</td><td>Limit blast radius of bad deployments</td></tr>
+  </tbody>
+</table>
+
+<h3>Step 5: Trade-offs Discussion</h3>
+
+<p>This is where you shine as an EM. Every decision has a cost:</p>
+
+<div class="pattern-card">
+  <h3>💬 "Why microservices and not a monolith?"</h3>
+  <p><em>"At 10M users with multiple teams, a monolith would create coordination bottlenecks — merge conflicts, coupled deployments, slow release cycles. Microservices give us team autonomy and independent deployability. But I'd acknowledge the trade-off: we're trading code complexity for operational complexity. We need strong DevOps practices, monitoring, and incident response to make this work."</em></p>
+</div>
+
+<div class="pattern-card">
+  <h3>💬 "How do you handle the increased operational complexity?"</h3>
+  <p><em>"Three things: First, we invest in CI/CD — each service has its own automated pipeline. Second, we have centralized observability — metrics, logs, and traces aggregated in one place with SLO-based alerting. Third, we use resilience patterns — circuit breakers, retries with backoff, bulkheads — so individual service failures don't cascade. As an EM, my job is to make sure the team has the tools and processes to manage this complexity."</em></p>
+</div>
+
+<div class="pattern-card">
+  <h3>💬 "What's the hardest problem in this architecture?"</h3>
+  <p><em>"Data consistency. In a monolith, one ACID transaction handles the entire order flow. Here, we use the Saga pattern — each step is a local transaction, and if something fails, compensating transactions undo previous steps. But there's a window where data is inconsistent — the payment is charged but inventory isn't reserved yet. We have to design for that: show the user 'order processing,' handle edge cases like double-charges, and have monitoring to detect when sagas get stuck."</em></p>
+</div>
+
+<h2>3. The EM's Checklist for System Design Interviews</h2>
+
+<p>Use this checklist to make sure you cover everything:</p>
+
+<ul class="checklist">
+  <li>Did I clarify requirements before designing?</li>
+  <li>Did I identify the core services and their boundaries?</li>
+  <li>Did I explain how services communicate (sync vs async)?</li>
+  <li>Did I address data consistency (Saga, eventual consistency)?</li>
+  <li>Did I mention how clients reach services (API Gateway)?</li>
+  <li>Did I discuss failure handling (circuit breaker, retry, bulkhead)?</li>
+  <li>Did I cover observability (metrics, logs, traces, SLOs)?</li>
+  <li>Did I address security (JWT, mTLS, least privilege)?</li>
+  <li>Did I mention deployment strategy (canary, blue-green)?</li>
+  <li>Did I discuss trade-offs and acknowledge costs?</li>
+</ul>
+
+<h2>4. How to Practice</h2>
+
+<p>Pick any system and walk through the framework:</p>
+<ul>
+  <li><strong>Design Uber</strong> — Real-time location, matching, payments</li>
+  <li><strong>Design Twitter</strong> — Feed generation, fan-out, timeline</li>
+  <li><strong>Design a URL shortener</strong> — Simple but tests scaling knowledge</li>
+  <li><strong>Design a chat system</strong> — Real-time messaging, presence</li>
+</ul>
+
+<p>For each one, apply the same framework: Requirements → High-Level Design → Deep Dive → Bottlenecks → Trade-offs. Call out the patterns by name.</p>
+
+<h2>5. Final Interview Tips</h2>
+
+<div class="key-takeaway">
+  <h3>🎤 How to Sound Like an EM (Not an Architect)</h3>
+  <p><strong>Architects</strong> draw boxes and arrows. <strong>EMs</strong> ask about trade-offs, team implications, and operational cost.</p>
+  <p><strong>Instead of:</strong> "We'd use a circuit breaker here."<br>
+  <strong>Say:</strong> "We'd use a circuit breaker here — and as an EM, I'd want to know what the fallback experience is for users, and make sure we have alerting when it trips so the team can respond quickly."</p>
+  <p><strong>Instead of:</strong> "Each service has its own database."<br>
+  <strong>Say:</strong> "Each service owns its database — which means teams need to think about data consistency differently. I'd make sure the team understands the Saga pattern and has compensating actions for failure scenarios."</p>
+  <p><strong>The pattern:</strong> Name the pattern → Explain what it does → Discuss the team/process implication.</p>
+</div>
+
+<h2>6. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l8"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-07-security-deployment.html" class="nav-link">← Previous: Security & Deployment</a>
+  <a href="./lesson-01-monolith-vs-microservices.html" class="nav-link">🔄 Back to Lesson 1</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL8 = [
+  {
+    q: "In a system design interview, what should you do FIRST?",
+    options: [
+      { text: "Start drawing the architecture diagram", correct: false, explanation: "Drawing before understanding requirements leads to the wrong design. Always clarify first." },
+      { text: "Choose the database technology", correct: false, explanation: "Technology choices come after you understand the problem. Premature optimization." },
+      { text: "Clarify requirements — ask about scale, features, and non-functional requirements", correct: true, explanation: "Correct. Requirements first. Without knowing the scale and constraints, you can't make good design decisions." },
+      { text: "Explain the microservices pattern", correct: false, explanation: "Don't assume microservices are the answer. The architecture should follow the requirements, not the other way around." }
+    ]
+  },
+  {
+    q: "An interviewer asks: 'What's the hardest problem in a microservices architecture?' What's the strongest answer?",
+    options: [
+      { text: "Choosing the right programming language for each service", correct: false, explanation: "Language choice is a minor concern, not the hardest problem." },
+      { text: "Data consistency — you lose ACID transactions across services and need patterns like Saga with compensating transactions", correct: true, explanation: "Correct. Data consistency is widely considered the hardest problem in distributed systems. It affects every business flow." },
+      { text: "Teaching developers to use Docker", correct: false, explanation: "Tooling is a learning curve, not an architectural challenge." },
+      { text: "The cost of running many servers", correct: false, explanation: "Cost is a consideration, but not the hardest technical problem." }
+    ]
+  },
+  {
+    q: "As an EM in a system design interview, what should you emphasize that an architect might not?",
+    options: [
+      { text: "The specific code implementation of each service", correct: false, explanation: "EMs don't write code in system design interviews. Focus on architecture and process." },
+      { text: "Team structure, operational processes, and the human implications of architectural decisions", correct: true, explanation: "Correct. EMs own the process: how teams communicate, how incidents are handled, how deployments are managed, how reliability is measured." },
+      { text: "The exact version of Kubernetes to use", correct: false, explanation: "Tool versions are implementation details, not EM concerns." },
+      { text: "The color scheme of the architecture diagram", correct: false, explanation: "Visual design is irrelevant to the discussion." }
+    ]
+  },
+  {
+    q: "Why is the Saga pattern necessary in microservices?",
+    options: [
+      { text: "It makes services run faster by parallelizing database queries", correct: false, explanation: "Saga is about correctness, not performance." },
+      { text: "It replaces the need for an API Gateway", correct: false, explanation: "Saga and API Gateway solve completely different problems." },
+      { text: "It manages distributed transactions across multiple services since you can't use ACID transactions that span databases", correct: true, explanation: "Correct. Each service has its own database. Saga coordinates local transactions with compensating actions when something fails." },
+      { text: "It's required by Kubernetes for service orchestration", correct: false, explanation: "Saga is an application-level pattern, not a Kubernetes feature." }
+    ]
+  }
+];
+
+function shuffleOptions(q) {
+  const opts = q.options.map((o, i) => ({ ...o, origIdx: i }));
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return { q: q.q, options: opts };
+}
+
+function renderQuizL8(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    const shuffled = shuffleOptions(q);
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${shuffled.q}</p>`;
+    shuffled.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL8(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL8(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL8[qIdx].options.find(o => o.correct).explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL8[qIdx].options.find(o => o.correct).explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL8('quiz-l8', quizL8);
+</script>
+
+</body>
+</html>

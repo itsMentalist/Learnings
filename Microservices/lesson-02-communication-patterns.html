@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2 — Communication Patterns</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 25%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .pattern-card .when { color: var(--green); font-weight: 600; font-size: 0.85rem; }
+  .pattern-card .when-not { color: var(--red); font-weight: 600; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 2: Communication Patterns</h1>
+<p class="subtitle">How microservices talk to each other — and when to use which method.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>Interviewers love asking: <em>"How do your services communicate?"</em> As an EM, you need to understand the trade-offs well enough to ask your architects the right questions: <em>"Why did you choose synchronous here?"</em> or <em>"What happens to the order flow if the payment service is down?"</em></p>
+</div>
+
+<h2>1. The Two Fundamental Styles</h2>
+
+<p>In a microservices architecture, services need to exchange data. There are two fundamental ways they do this:</p>
+
+<div class="pattern-card">
+  <h3>📞 Synchronous Communication (Request / Response)</h3>
+  <p>Service A sends a request to Service B and <strong>waits</strong> for a response before continuing. Like a phone call — you dial, wait for them to pick up, talk, then hang up.</p>
+  <p><strong>Common protocols:</strong> HTTP/REST, gRPC</p>
+  <p class="when">✅ When to use: You need an immediate answer. Example: "Is this credit card valid?" before placing an order.</p>
+  <p class="when-not">❌ When NOT to use: When the called service might be slow or down — it blocks the caller and can cascade failures.</p>
+</div>
+
+<div class="pattern-card">
+  <h3>📨 Asynchronous Communication (Message-Based)</h3>
+  <p>Service A sends a message and <strong>continues working</strong>. Service B picks up the message when it's ready. Like sending an email — you hit send and move on; the recipient reads it later.</p>
+  <p><strong>Common technologies:</strong> Message queues (RabbitMQ, Amazon SQS), Event streams (Apache Kafka)</p>
+  <p class="when">✅ When to use: You don't need an immediate answer. Example: "Send a confirmation email" or "Update the analytics dashboard."</p>
+  <p class="when-not">❌ When NOT to use: When you need a real-time answer to proceed. Example: "Does this user have enough balance?"</p>
+</div>
+
+<h2>2. Side-by-Side Comparison</h2>
+<table class="comparison-table">
+  <thead>
+    <tr>
+      <th>Dimension</th>
+      <th>Synchronous (REST/gRPC)</th>
+      <th>Asynchronous (Queue/Stream)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Coupling</strong></td>
+      <td>Tight — caller must know the receiver's address and wait for it. <span class="tag tag-red">Tightly coupled</span></td>
+      <td>Loose — sender doesn't know or care who processes the message. <span class="tag tag-green">Loosely coupled</span></td>
+    </tr>
+    <tr>
+      <td><strong>Speed</strong></td>
+      <td>Fast for simple lookups (milliseconds).</td>
+      <td>Slightly delayed (processing time varies).</td>
+    </tr>
+    <tr>
+      <td><strong>Failure Handling</strong></td>
+      <td>If the receiver is down, the caller fails too — unless you add resilience patterns. <span class="tag tag-red">Cascade risk</span></td>
+      <td>If the receiver is down, messages queue up and get processed when it recovers. <span class="tag tag-green">Resilient</span></td>
+    </tr>
+    <tr>
+      <td><strong>Complexity</strong></td>
+      <td>Simple to understand and debug — it's a direct call. <span class="tag tag-green">Simple</span></td>
+      <td>Harder to debug — messages flow through intermediaries; ordering and duplicates need handling. <span class="tag tag-red">Complex</span></td>
+    </tr>
+    <tr>
+      <td><strong>Scalability</strong></td>
+      <td>Caller is blocked while waiting — limits throughput.</td>
+      <td>Sender and receiver scale independently. <span class="tag tag-green">High throughput</span></td>
+    </tr>
+    <tr>
+      <td><strong>Data Consistency</strong></td>
+      <td>Easier — you get the answer right away.</td>
+      <td>Eventual consistency — the system will be consistent... eventually. <span class="tag tag-yellow">Trade-off</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3. The Real World: You Need Both</h2>
+<p>In practice, mature microservices architectures use <strong>both</strong> patterns. The art is knowing which to use where.</p>
+
+<div class="analogy-box">
+  <h3>🍕 Analogy: Ordering Pizza</h3>
+  <p><strong>Synchronous:</strong> You call the pizza place and <em>stay on the line</em> while they check if they have pepperoni. You're blocked until they answer. This is like an API call — "Do you have this item in stock?"</p>
+  <p><strong>Asynchronous:</strong> You place your order online and go watch TV. The pizza place makes it and sends a driver. You don't need to wait. This is like a message queue — "Order placed" event → kitchen processes it → delivery happens.</p>
+  <p><strong>The key insight:</strong> If the phone line is down (service unavailable), you can't even place the order synchronously. But if you placed it online (async), the order sits in the queue and gets processed when the system is back.</p>
+</div>
+
+<h2>4. Visual: How Each Pattern Works</h2>
+
+<div class="diagram-ascii">
+SYNCHRONOUS (REST API Call)
+═══════════════════════════
+
+  Client ──── request ────▶ Order Service ──── request ────▶ Payment Service
+                              │                               │
+                              │◀──── response ────────────────│
+                              │         (waits here)          │
+  Client ◀── response ────────┘
+
+  ⚠ If Payment Service is down → Order Service fails → Client sees error
+
+
+ASYNCHRONOUS (Message Queue)
+════════════════════════════
+
+  Order Service ──publish──▶  ┌─────────────┐
+  "OrderPlaced"              │ Message Queue│
+                             │  (RabbitMQ)  │
+                             └──────┬───────┘
+                                    │
+                    ┌───────────────┼───────────────┐
+                    ▼               ▼               ▼
+             Payment Service  Email Service  Analytics Service
+             (processes when   (sends email)  (updates dashboard)
+              it's ready)
+
+  ✅ If Payment Service is down → message waits in queue → processed later
+  ✅ Order Service doesn't wait → responds immediately
+</div>
+
+<h2>5. The EM Perspective: What Can Go Wrong</h2>
+
+<p>As an Engineering Manager, you don't need to implement these patterns. But you <strong>do</strong> need to understand what happens when they're misused:</p>
+
+<div class="pattern-card">
+  <h3>⚠️ The Synchronous Chain Problem</h3>
+  <p>If Service A calls Service B synchronously, which calls Service C, which calls Service D — you've created a <strong>synchronous chain</strong>. If any link is slow or down, the entire chain fails. This is how a small problem becomes a system-wide outage.</p>
+  <p><strong>Your question to the team:</strong> <em>"What's the longest synchronous call chain in our system? What happens if the last service in that chain goes down?"</em></p>
+</div>
+
+<div class="pattern-card">
+  <h3>⚠️ The "Fire and Forget" Trap</h3>
+  <p>If everything is asynchronous, you lose visibility. A message gets lost, duplicated, or processed out of order — and nobody notices until a customer complains.</p>
+  <p><strong>Your question to the team:</strong> <em>"How do we monitor our message queues? Do we have dead-letter queues for failed messages? How do we handle duplicate messages?"</em></p>
+</div>
+
+<h2>6. Key Terminology</h2>
+<table class="comparison-table">
+  <thead>
+    <tr>
+      <th>Term</th>
+      <th>Definition</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>REST</strong></td>
+      <td>Representational State Transfer — the most common HTTP-based API style. Uses standard HTTP methods (GET, POST, PUT, DELETE). Human-readable, widely supported.</td>
+    </tr>
+    <tr>
+      <td><strong>gRPC</strong></td>
+      <td>A high-performance remote procedure call framework by Google. Uses binary protocol (not text like REST) — faster but harder to debug. Common for service-to-service communication.</td>
+    </tr>
+    <tr>
+      <td><strong>Message Queue</strong></td>
+      <td>A buffer that holds messages until a consumer processes them. One producer, one consumer per message. Example: RabbitMQ, Amazon SQS.</td>
+    </tr>
+    <tr>
+      <td><strong>Event Stream</strong></td>
+      <td>A log of events where multiple consumers can read the same events independently. Example: Apache Kafka. Enables event-driven architecture.</td>
+    </tr>
+    <tr>
+      <td><strong>Eventual Consistency</strong></td>
+      <td>A consistency model where updates propagate asynchronously — the system will become consistent over time, but there may be a delay. The trade-off for availability and resilience.</td>
+    </tr>
+    <tr>
+      <td><strong>Dead-Letter Queue (DLQ)</strong></td>
+      <td>A special queue where messages that fail processing are sent for later inspection. Prevents lost messages and helps debugging.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "How do microservices communicate with each other?"</strong><br>
+  <em>Strong answer: "It depends on the use case. For real-time lookups — like checking inventory or validating a payment — we use synchronous communication, typically REST APIs or gRPC. For things that don't need an immediate response — like sending notifications, updating analytics, or triggering downstream workflows — we use asynchronous messaging through queues or event streams. Most mature architectures use both, and the key design decision is knowing which pattern fits which interaction."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What are the risks of synchronous communication between services?"</strong><br>
+  <em>Strong answer: "The biggest risk is cascading failures. If Service A calls Service B synchronously and B is slow or down, A fails too — and whatever called A fails as well. This creates a cascade. You also get tight coupling: the caller needs to know the receiver's address, handle timeouts, and manage retries. That's why we try to minimize synchronous chains and use async patterns for anything that doesn't need an immediate response."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "How do you handle failures in asynchronous communication?"</strong><br>
+  <em>Strong answer: "A few mechanisms: First, dead-letter queue — messages that fail processing go to a DLQ for inspection instead of being lost. Second, idempotent consumers — since messages can be delivered more than once, processing the same message twice shouldn't cause issues. Third, monitoring — we track queue depth and processing latency so we know if consumers are falling behind."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>Synchronous = "I need an answer NOW." Asynchronous = "I'll check back later."</strong></p>
+  <p style="margin-top: 10px;">As an EM, your job is to make sure your team has thought about <em>what happens when the "later" never comes</em> — and has monitoring, DLQs, and retry logic in place.</p>
+</div>
+
+<h2>8. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l2"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-01-monolith-vs-microservices.html" class="nav-link">← Previous: Monolith vs. Microservices</a>
+  <a href="./lesson-03-api-gateway-service-discovery.html" class="nav-link">Next: API Gateway & Service Discovery →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL2 = [
+  {
+    q: "Your team is building an e-commerce checkout. The Order Service must validate a payment before confirming the order. Which communication style and why?",
+    options: [
+      { text: "Synchronous — can't confirm the order until we know the payment is valid", correct: false, explanation: "Half right — the payment check should be sync, but this ignores the rest of the flow (email, analytics) which can be async." },
+      { text: "Asynchronous — publish a 'PaymentRequested' event and continue without waiting", correct: false, explanation: "You can't confirm an order without knowing the payment cleared. Async here would mean confirming orders that might fail payment." },
+      { text: "Either works — doesn't matter for this use case", correct: false, explanation: "It absolutely matters. The choice affects user experience, data consistency, and failure handling." },
+      { text: "Synchronous for the payment check, then async for everything else (email, analytics, inventory)", correct: true, explanation: "Correct. Hybrid approach — sync where you need an immediate answer, async for everything that can happen in the background." }
+    ]
+  },
+  {
+    q: "The 'Place Order' page times out. The flow is: Frontend → Order → Payment → Fraud → Bank API. All synchronous. What's the core problem?",
+    options: [
+      { text: "The Bank API is too slow and needs optimization", correct: false, explanation: "Optimizing one link doesn't fix the structural problem of the chain." },
+      { text: "A synchronous chain — if ANY service is slow or down, the entire flow fails. Cascade risk.", correct: true, explanation: "Correct. 5 sync hops = 5 potential failure points. The user waits for all of them." },
+      { text: "The Frontend should retry the request automatically", correct: false, explanation: "Retries without fixing the chain just add more load and more timeouts." },
+      { text: "The Order Service needs more server capacity", correct: false, explanation: "The Order Service isn't the bottleneck — it's waiting on downstream services." }
+    ]
+  },
+  {
+    q: "Your team uses async messaging for order notifications. Customers complain they're not receiving confirmation emails. What's the FIRST thing to check?",
+    options: [
+      { text: "Whether the Email Service has a bug in its template", correct: false, explanation: "Check the infrastructure first. If messages aren't reaching the service, the template doesn't matter." },
+      { text: "The message queue depth and dead-letter queue — messages might be piling up or failing silently", correct: true, explanation: "Correct. Queue depth tells you if messages are backing up. DLQ tells you if they're failing. Always check the pipeline before the code." },
+      { text: "Whether the SMTP server credentials expired", correct: false, explanation: "This would show up in the DLQ. Check the queue first to narrow down the problem." },
+      { text: "The network connectivity between Order Service and Email Service", correct: false, explanation: "With async messaging, services don't connect directly — they communicate through the queue. Check the queue." }
+    ]
+  },
+  {
+    q: "A PM asks: 'If we use async communication, will users ever see stale or wrong data?' How do you answer?",
+    options: [
+      { text: "No — async messages are delivered instantly, so data is always up to date", correct: false, explanation: "Async messages have processing delay. That's the whole point — the sender doesn't wait." },
+      { text: "Yes, users might briefly see stale data — that's the trade-off of eventual consistency. We handle it by using sync for data that must be immediately consistent.", correct: true, explanation: "Correct. Eventual consistency means there's a propagation delay. The key is knowing which data can tolerate it." },
+      { text: "No — we use database transactions across all services to prevent stale data", correct: false, explanation: "Cross-service database transactions defeat the purpose of microservices and create tight coupling." },
+      { text: "Yes, but only if the message queue is down", correct: false, explanation: "Stale data happens even when the queue is healthy — it's inherent to async propagation, not just failures." }
+    ]
+  }
+];
+
+function renderQuizL2(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${q.q}</p>`;
+    q.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL2(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL2(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL2[qIdx].options[oIdx].explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    feedback.innerHTML = '❌ ' + quizL2[qIdx].options[oIdx].explanation;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL2('quiz-l2', quizL2);
+</script>
+
+</body>
+</html>

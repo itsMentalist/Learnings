@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5 — Fault Tolerance & Resilience</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #e2e8f0;
+    --text: #e2e8f0;
+    --text-muted: #8892a4;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-light); }
+  h2 { font-size: 1.35rem; font-weight: 600; margin: 48px 0 16px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent-light); }
+  p { margin-bottom: 14px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 40px; }
+  .analogy-box {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .analogy-box h3 { margin-top: 0; }
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92rem;
+  }
+  .comparison-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent-light);
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: var(--surface); }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--green); }
+  .tag-red { background: rgba(248,113,113,.15); color: var(--red); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .tag-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+  .key-takeaway {
+    background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(129,140,248,.06));
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+  }
+  .key-takeaway h3 { color: var(--accent-light); margin-top: 0; }
+  .interview-q {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 3px solid var(--yellow);
+  }
+  .interview-q strong { color: var(--yellow); }
+  .interview-q em { color: var(--text-muted); font-size: 0.88rem; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .diagram-ascii {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: pre;
+    line-height: 1.4;
+  }
+  .highlight { color: var(--accent-light); font-weight: 600; }
+  .warning { color: var(--yellow); }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 62%; z-index: 100;
+  }
+  .lesson-nav {
+    display: flex; justify-content: space-between;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lesson-nav span { color: var(--text-muted); font-size: 0.85rem; }
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .pattern-card h3 { margin-top: 0; }
+  .pattern-card .pro { color: var(--green); font-weight: 600; font-size: 0.85rem; }
+  .pattern-card .con { color: var(--red); font-weight: 600; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="progress-bar"></div>
+
+<h1>Lesson 5: Fault Tolerance & Resilience</h1>
+<p class="subtitle">How to keep your system alive when things go wrong — because they will.</p>
+
+<div class="key-takeaway">
+  <h3>🎯 Why This Matters for Your EM Interview</h3>
+  <p>In a monolith, if the app crashes, everything goes down at once — simple. In microservices, individual services fail independently. The interviewer wants to know: <em>"Do you understand that failure is inevitable in distributed systems, and do you know the patterns that keep the system running?"</em> As an EM, you'll also be asked about on-call processes and incident response — these patterns directly affect your team's quality of life.</p>
+</div>
+
+<h2>1. The Reality: Everything Fails</h2>
+
+<p>In a distributed system, failures aren't exceptions — they're the norm. Networks drop packets. Servers run out of memory. Databases get slow. Deployments go wrong. The question isn't <em>"will something fail?"</em> but <em>"what happens when it does?"</em></p>
+
+<div class="analogy-box">
+  <h3>⚡ Analogy: The Power Grid</h3>
+  <p>A single power line going down shouldn't black out an entire city. The power grid is designed with redundancy — multiple paths for electricity, circuit breakers that isolate faults, and backup generators. Your microservices architecture needs the same mindset: assume every component will fail and design around it.</p>
+</div>
+
+<h2>2. The Circuit Breaker Pattern</h2>
+
+<p>The most important resilience pattern. A <span class="highlight">circuit breaker</span> prevents a service from repeatedly calling another service that's failing — giving the failing service time to recover.</p>
+
+<div class="analogy-box">
+  <h3>🔌 Analogy: Electrical Circuit Breaker</h3>
+  <p>Your home's electrical circuit breaker trips when there's an overload — it cuts power to prevent a fire. A software circuit breaker does the same: when Service A detects that Service B is failing (too many errors/timeouts), it "trips" and stops calling B. After a cooldown period, it tries again. If B is still down, it stays tripped. If B recovers, normal operation resumes.</p>
+</div>
+
+<div class="diagram-ascii">
+CIRCUIT BREAKER STATES
+══════════════════════
+
+  ┌──────────┐  Error rate    ┌──────────┐  Timer    ┌──────────┐
+  │  CLOSED  │  exceeds       │   OPEN   │  expires  │ HALF-OPEN│
+  │ (normal) │───────────────▶│ (failing)│──────────▶│ (testing)│
+  │          │  threshold     │          │           │          │
+  │ Calls    │                │ Calls    │           │ One test │
+  │ go       │                │ return   │           │ call     │
+  │ through  │◀───────────────│ fallback │           │ allowed  │
+  └──────────┘  Success       └──────────┘           └────┬─────┘
+       ▲                                                  │
+       │                                          Success │ Failure
+       │                                          ┌────────┘
+       └──────────────────────────────────────────┘
+
+  CLOSED  = Everything working normally
+  OPEN    = Service is down, return fallback immediately (don't even try)
+  HALF-OPEN = Testing if the service has recovered
+</div>
+
+<p><strong>What happens when the circuit is open?</strong> Instead of waiting for a timeout (which wastes resources), the caller immediately returns a <strong>fallback response</strong>:</p>
+<ul>
+  <li>Return cached data from a previous successful call</li>
+  <li>Return a default value ("Service temporarily unavailable")</li>
+  <li>Return a degraded but functional response (show product without reviews)</li>
+</ul>
+
+<div class="pattern-card">
+  <h3>⚠️ Circuit Breaker: EM Considerations</h3>
+  <p><strong>As an EM, you should care about:</strong></p>
+  <ul>
+    <li><strong>What's the fallback?</strong> If the recommendations service is down, does the product page still load? (It should.)</li>
+    <li><strong>Alerting:</strong> When a circuit trips, your team should know immediately — it's a sign something is wrong.</li>
+    <li><strong>Thresholds:</strong> What error rate trips the circuit? 50%? 80%? This affects user experience.</li>
+  </ul>
+</div>
+
+<h2>3. Retry Pattern with Exponential Backoff</h2>
+
+<p>Sometimes a failure is temporary — a brief network hiccup, a momentary spike in load. The <span class="highlight">Retry pattern</span> automatically retries a failed request. But naive retries (immediately, repeatedly) can make things worse by overwhelming the failing service.</p>
+
+<p><span class="highlight">Exponential Backoff</span> means waiting progressively longer between retries: 1 second, then 2, then 4, then 8... This gives the failing service breathing room to recover.</p>
+
+<div class="diagram-ascii">
+NAIVE RETRY (Bad)              EXPONENTIAL BACKOFF (Good)
+═══════════════                ════════════════════════════
+
+  Call ──✗──▶ Call             Call ──✗──▶ wait 1s ──▶ Call
+  (immediate)                  (backoff)            │
+  ──✗────▶ Call                     ──✗──▶ wait 2s ──▶ Call
+  (immediate)                       (backoff)            │
+  ──✗────▶ Call                          ──✗──▶ wait 4s ──▶ Call
+  (immediate)                            (backoff)
+  ──✗────▶ Call
+  (immediate)
+
+  ❌ Overwhelms the              ✅ Gives the service time
+     failing service                to recover
+</div>
+
+<p><strong>Jitter</strong> adds randomness to the backoff time. Without jitter, all retry attempts from different clients might synchronize (the "thundering herd" problem). Jitter spreads them out.</p>
+
+<h2>4. Bulkhead Pattern</h2>
+
+<p>The <span class="highlight">Bulkhead pattern</span> isolates failures by partitioning your system. If one partition fails, the others continue working.</p>
+
+<div class="analogy-box">
+  <h3>🚢 Analogy: Ship Compartments</h3>
+  <p>A ship's hull is divided into watertight compartments. If one compartment floods, the water is contained and the ship stays afloat. Without bulkheads, one hole sinks the entire ship. In microservices, bulkheads mean: if the payment processing pool of connections is exhausted, it doesn't drain connections needed for order browsing.</p>
+</div>
+
+<p><strong>Practical implementations:</strong></p>
+<ul>
+  <li><strong>Thread pool isolation:</strong> Service A has 10 threads for calling Payment Service and 10 for calling Inventory Service. If Payment is slow, its 10 threads fill up — but Inventory calls still have 10 threads available.</li>
+  <li><strong>Connection pool isolation:</strong> Separate connection pools for each downstream service.</li>
+  <li><strong>Service isolation:</strong> Critical services run on separate infrastructure from non-critical ones.</li>
+</ul>
+
+<h2>5. Timeout Pattern</h2>
+
+<p>Every service call should have a <span class="highlight">timeout</strong> — a maximum wait time. Without timeouts, a slow service can cause cascading resource exhaustion.</p>
+
+<div class="analogy-box">
+  <h3>☕ Analogy: The Coffee Shop</h3>
+  <p>You order coffee. If the barista doesn't call your name in 10 minutes, you ask for a refund and leave. You don't stand at the counter indefinitely. A timeout is your "I'll wait 10 minutes max" rule. Without it, you're stuck forever — and so is everyone behind you in line.</p>
+</div>
+
+<p><strong>Key insight:</strong> Timeouts should be set based on the <em>caller's</em> needs, not the <em>callee's</em> capabilities. If your user expects a page in 2 seconds, and you call 3 services, each service call should timeout well under 2 seconds (accounting for network overhead and processing).</p>
+
+<h2>6. Putting It All Together</h2>
+
+<div class="diagram-ascii">
+RESILIENT SERVICE CALL — ALL PATTERNS COMBINED
+═══════════════════════════════════════════════
+
+  Order Service calling Payment Service:
+
+  ┌─────────────────────────────────────────────────────┐
+  │ 1. Check Circuit Breaker                            │
+  │    Is it OPEN? → Return fallback (skip to step 5)  │
+  │    Is it CLOSED? → Proceed to call                 │
+  │                                                     │
+  │ 2. Use Bulkhead (dedicated thread pool)             │
+  │    Are threads available? → Proceed                │
+  │    Pool exhausted? → Return fallback               │
+  │                                                     │
+  │ 3. Make the call with Timeout (e.g., 500ms)        │
+  │    Response in time? → Return success              │
+  │    Timeout? → Go to retry                          │
+  │                                                     │
+  │ 4. Retry with Exponential Backoff + Jitter          │
+  │    Attempt 2: wait 1s, retry                       │
+  │    Attempt 3: wait 2s, retry                       │
+  │    Attempt 4: wait 4s, retry                       │
+  │    All failed? → Trip circuit breaker, fallback    │
+  │                                                     │
+  │ 5. Return fallback response                        │
+  │    "Payment processing delayed — we'll notify you"  │
+  └─────────────────────────────────────────────────────┘
+</div>
+
+<h2>7. Key Terminology</h2>
+<table class="comparison-table">
+  <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Circuit Breaker</strong></td><td>A pattern that stops calls to a failing service after an error threshold is reached, returns fallbacks, and periodically tests for recovery.</td></tr>
+    <tr><td><strong>Retry Pattern</strong></td><td>Automatically retrying a failed operation, typically with exponential backoff and jitter.</td></tr>
+    <tr><td><strong>Exponential Backoff</strong></td><td>Progressively increasing the wait time between retries (1s, 2s, 4s, 8s...) to avoid overwhelming the failing service.</td></tr>
+    <tr><td><strong>Jitter</strong></td><td>Randomness added to retry timing to prevent synchronized retry storms from multiple clients.</td></tr>
+    <tr><td><strong>Bulkhead Pattern</strong></td><td>Isolating failures by partitioning resources (thread pools, connection pools) so one failure doesn't exhaust all resources.</td></tr>
+    <tr><td><strong>Timeout</strong></td><td>A maximum duration to wait for a response before considering the call failed.</td></tr>
+    <tr><td><strong>Fallback</strong></td><td>A degraded but functional response returned when a service is unavailable.</td></tr>
+    <tr><td><strong>Graceful Degradation</strong></td><td>The system continues operating with reduced functionality when components fail, rather than going fully down.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Interview Q&A</h2>
+
+<div class="interview-q">
+  <strong>Q: "What happens when a service in your microservices architecture goes down?"</strong><br>
+  <em>Strong answer: "Several things. First, the circuit breaker trips — after a threshold of failures, we stop calling the failing service and return fallback responses. Second, retries with exponential backoff handle transient failures — brief network hiccups or momentary load spikes. Third, bulkheads ensure that one failing service doesn't exhaust resources needed by other services. The goal is graceful degradation: the system stays up with reduced functionality rather than going fully down."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "What's the circuit breaker pattern and why is it important?"</strong><br>
+  <em>Strong answer: "A circuit breaker monitors failures between services. When the error rate exceeds a threshold, it 'trips' — stopping all calls to the failing service and returning fallbacks instead. After a cooldown, it enters half-open state and tries one call. If it succeeds, it resets; if not, it stays open. This is critical because without it, a failing service causes cascading failures — callers waste resources waiting for timeouts, which exhausts threads and memory, which causes more failures."</em>
+</div>
+
+<div class="interview-q">
+  <strong>Q: "How do you handle transient failures in a distributed system?"</strong><br>
+  <em>Strong answer: "With retries using exponential backoff and jitter. Exponential backoff means waiting progressively longer between retries — 1 second, then 2, then 4 — so we don't overwhelm the failing service. Jitter adds randomness so that multiple clients don't all retry at the exact same moment. Combined with a circuit breaker, this handles most transient failures gracefully while protecting the system from cascading overload."</em>
+</div>
+
+<div class="key-takeaway">
+  <h3>🧠 The One-Liner to Remember</h3>
+  <p><strong>Circuit breaker = stop calling what's broken. Retry with backoff = try again, but patiently. Bulkhead = contain the blast. Timeout = don't wait forever.</strong></p>
+  <p style="margin-top: 10px;">As an EM, these patterns directly affect your team's on-call burden. Well-implemented resilience = fewer 3 AM pages. Ask your team: <em>"What's our circuit breaker configuration? What are our fallback strategies? Do we have proper timeouts everywhere?"</em></p>
+</div>
+
+<h2>9. Quiz — Check Your Understanding</h2>
+<p>Test yourself with these scenario-based questions. Click an option to see if you got it right.</p>
+
+<div id="quiz-l5"></div>
+
+<div class="lesson-nav">
+  <a href="./lesson-04-database-patterns-data-consistency.html" class="nav-link">← Previous: Database Patterns & Data Consistency</a>
+  <a href="./lesson-06-observability-monitoring.html" class="nav-link">Next: Observability & Monitoring →</a>
+</div>
+<style>.nav-link{color:var(--accent-light);text-decoration:none;font-size:0.85rem;font-weight:600;}.nav-link:hover{text-decoration:underline;}</style>
+
+<script>
+const quizL5 = [
+  {
+    q: "The Payment Service is down. Without a circuit breaker, what happens to the Order Service?",
+    options: [
+      { text: "The Order Service automatically switches to a backup Payment Service", correct: false, explanation: "There's no automatic failover without explicit design. Without a circuit breaker, the Order Service keeps trying and failing." },
+      { text: "The Order Service keeps calling Payment Service, waiting for timeouts, exhausting threads — potentially cascading to other services", correct: true, explanation: "Correct. Without a circuit breaker, every call waits for a timeout, consuming threads and memory. This can exhaust the Order Service and cascade further." },
+      { text: "The Order Service returns an error immediately without retrying", correct: false, explanation: "That's what a circuit breaker DOES. Without one, the service keeps trying." },
+      { text: "The API Gateway detects the failure and reroutes to a healthy instance", correct: false, explanation: "The gateway routes to healthy instances via load balancing, but if ALL instances are down, you need a circuit breaker to stop calling." }
+    ]
+  },
+  {
+    q: "What's the purpose of adding jitter to retry logic?",
+    options: [
+      { text: "To make retries faster by reducing wait times", correct: false, explanation: "Jitter doesn't reduce wait times — it randomizes them." },
+      { text: "To ensure retries always happen at fixed, predictable intervals", correct: false, explanation: "Fixed intervals are the problem jitter solves. Synchronized retries create thundering herds." },
+      { text: "To add randomness to retry timing so multiple clients don't all retry at the same moment", correct: true, explanation: "Correct. Without jitter, all clients retry simultaneously after the same backoff period, creating a 'thundering herd' that can overwhelm the recovering service." },
+      { text: "To prioritize which clients get retried first based on their importance", correct: false, explanation: "Jitter is random, not priority-based." }
+    ]
+  },
+  {
+    q: "What does the Bulkhead pattern protect against?",
+    options: [
+      { text: "Data corruption in shared databases", correct: false, explanation: "Bulkheads are about resource isolation, not data integrity." },
+      { text: "One failing service consuming all shared resources (threads, connections) and causing other services to fail", correct: true, explanation: "Correct. Bulkheads partition resources so that one service's failure can't exhaust what others need." },
+      { text: "Unauthorized access between services", correct: false, explanation: "That's a security concern, handled by authentication and network policies." },
+      { text: "Slow network connections between data centers", correct: false, explanation: "Network latency is a different problem. Bulkheads isolate resource consumption, not network speed." }
+    ]
+  },
+  {
+    q: "A service call has a 500ms timeout. The called service averages 200ms but occasionally spikes to 2 seconds. What's the best approach?",
+    options: [
+      { text: "Increase the timeout to 3 seconds to handle the spikes", correct: false, explanation: "A longer timeout means callers wait longer during failures, consuming resources. This can cascade." },
+      { text: "Keep the 500ms timeout, add retries with exponential backoff, and use a circuit breaker for persistent failures", correct: true, explanation: "Correct. The timeout catches the spikes. Retries handle transient spikes. The circuit breaker trips if the service is genuinely degraded. This is the standard resilience stack." },
+      { text: "Remove the timeout entirely so no requests are dropped", correct: false, explanation: "Without timeouts, slow services cause indefinite waiting and resource exhaustion." },
+      { text: "Make the call asynchronous so the caller never waits", correct: false, explanation: "Async helps the caller move on, but the underlying service still needs timeouts and resilience on its end." }
+    ]
+  }
+];
+
+function shuffleOptions(q) {
+  const opts = q.options.map((o, i) => ({ ...o, origIdx: i }));
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return { q: q.q, options: opts };
+}
+
+function renderQuizL5(containerId, questions) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  questions.forEach((q, qi) => {
+    const shuffled = shuffleOptions(q);
+    html += `<div class="quiz-q" id="q-${qi}">`;
+    html += `<p><strong>Q${qi + 1}:</strong> ${shuffled.q}</p>`;
+    shuffled.options.forEach((opt, oi) => {
+      const letter = String.fromCharCode(65 + oi);
+      html += `<div class="quiz-opt" data-correct="${opt.correct}" data-q="${qi}" data-oi="${oi}" onclick="checkAnswerL5(this)">`;
+      html += `<span class="opt-letter">${letter}.</span> ${opt.text}`;
+      html += `<div class="opt-feedback" style="display:none; margin-top:8px; padding:8px 12px; border-radius:6px; font-size:0.85rem;"></div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function checkAnswerL5(el) {
+  const qIdx = el.getAttribute('data-q');
+  const oIdx = el.getAttribute('data-oi');
+  const correct = el.getAttribute('data-correct') === 'true';
+  const feedback = el.querySelector('.opt-feedback');
+  const parent = el.parentElement;
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.classList.add('locked');
+  });
+
+  feedback.style.display = 'block';
+  if (correct) {
+    el.style.borderColor = '#34d399';
+    el.style.background = 'rgba(52,211,153,.1)';
+    feedback.style.background = 'rgba(52,211,153,.12)';
+    feedback.style.color = '#34d399';
+    feedback.innerHTML = '✅ ' + quizL5[qIdx].options.find(o => o.correct).explanation;
+  } else {
+    el.style.borderColor = '#f87171';
+    el.style.background = 'rgba(248,113,113,.1)';
+    feedback.style.background = 'rgba(248,113,113,.12)';
+    feedback.style.color = '#f87171';
+    const correctOpt = quizL5[qIdx].options.find(o => o.correct);
+    const correctLetter = String.fromCharCode(65 + quizL5[qIdx].options.indexOf(correctOpt));
+    feedback.innerHTML = `❌ ${correctOpt.explanation}`;
+  }
+
+  parent.querySelectorAll('.quiz-opt').forEach(opt => {
+    if (opt.getAttribute('data-correct') === 'true') {
+      opt.style.borderColor = '#34d399';
+      opt.style.background = 'rgba(52,211,153,.08)';
+    }
+  });
+}
+
+const quizStyle = document.createElement('style');
+quizStyle.textContent = `
+  .quiz-q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .quiz-q p { margin-bottom: 14px; }
+  .quiz-opt { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; cursor: pointer; transition: all .2s; }
+  .quiz-opt:hover:not(.locked) { border-color: var(--accent); background: rgba(99,102,241,.08); }
+  .quiz-opt.locked { cursor: default; }
+  .opt-letter { font-weight: 700; color: var(--accent-light); margin-right: 8px; }
+`;
+document.head.appendChild(quizStyle);
+
+renderQuizL5('quiz-l5', quizL5);
+</script>
+
+</body>
+</html>
